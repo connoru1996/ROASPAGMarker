@@ -65,25 +65,6 @@ import {
   renderClassRosterStrip,
   renderClassHub,
 } from './classroomView.js';
-import {
-  mergeLocalAndCloudWorkspace,
-  classifyAuthError,
-  hydrateCloudRosterRecord,
-} from './shared/cloudSync.js';
-import {
-  subscribeToAuthState,
-  signInWithGoogle,
-  signOutTeacher,
-  loadTeacherCloudWorkspace,
-  subscribeTeacherCloudWorkspace,
-  saveTeacherProfileToCloud,
-  saveClassGroupToCloud,
-  deleteClassGroupFromCloud,
-  saveRosterRecordToCloud,
-  updateRosterStatusInCloud,
-  deleteRosterRecordFromCloud,
-  batchSyncWorkspaceToCloud,
-} from '../src/firebaseClient.js';
 
 // =========================================================================
 // APPLICATION STATE
@@ -139,14 +120,6 @@ let popoverState = {
 
 let lastGeneratedImageDataUrl = null;
 let lastGeneratedImageBlob = null;
-
-// Cloud Auth & Sync State
-let currentAuthUser = null;
-let cloudSyncReady = false;
-let cloudUnsubscribe = null;
-let cloudProfileSyncTimer = null;
-let accountMenuOpen = false;
-let authInFlight = false;
 
 // =========================================================================
 // HELPERS & POLICY STYLE LOOKUP
@@ -243,7 +216,6 @@ function persistTeacherPrefs(overrides = {}) {
     classGroups
   );
   saveStoredTeacherPrefs(teacherPrefs, classGroups);
-  queueCloudProfileSync();
 }
 
 function setKeyStage(newKeyStage, notify = true) {
@@ -341,7 +313,6 @@ function createClassGroupFromInput({ name, keyStage, subject, defaultTask, fromH
 
   classGroups = groups;
   saveStoredClassGroups(classGroups);
-  syncClassGroupToCloudIfSignedIn(savedGroup);
   selectedHubClassGroupId = savedGroup.id;
 
   if (fromHub) {
@@ -370,9 +341,6 @@ function createClassGroupFromInput({ name, keyStage, subject, defaultTask, fromH
 function removeClassGroupById(groupId) {
   const existing = classGroups.find((g) => g.id === groupId);
   if (!existing) return;
-  const affectedRosterIds = classRoster
-    .filter((r) => r.classGroupId === groupId)
-    .map((r) => r.id);
   const result = deleteClassGroup(classGroups, classRoster, groupId);
   classGroups = result.groups;
   classRoster = result.roster;
@@ -387,11 +355,6 @@ function removeClassGroupById(groupId) {
 
   saveStoredClassGroups(classGroups);
   saveStoredRoster(classRoster);
-  deleteClassGroupFromCloudIfSignedIn(groupId);
-  for (const rid of affectedRosterIds) {
-    const updatedRec = classRoster.find((r) => r.id === rid);
-    if (updatedRec) syncRosterRecordToCloudIfSignedIn(updatedRec);
-  }
   persistTeacherPrefs({ activeClassGroupId });
   renderAll();
   showToast(`Deleted class group "${existing.name}" (saved learners kept in All Classes).`);
@@ -440,7 +403,6 @@ function renderTutorialBanner() {
 function setTutorialDismissed(dismissed) {
   tutorialDismissed = Boolean(dismissed);
   saveTutorialDismissed(tutorialDismissed);
-  queueCloudProfileSync();
   renderTutorialBanner();
 }
 
@@ -538,7 +500,6 @@ function saveQuickSetupModal() {
     }
     classGroups = groups;
     saveStoredClassGroups(classGroups);
-    syncClassGroupToCloudIfSignedIn(savedGroup);
     activeClassGroupId = savedGroup.id;
     selectedHubClassGroupId = savedGroup.id;
     appState.classGroupId = savedGroup.id;
@@ -762,7 +723,6 @@ function saveCurrentToRoster(notify = true) {
     };
   }
   saveStoredRoster(classRoster);
-  syncRosterRecordToCloudIfSignedIn(savedRecord);
   persistTeacherPrefs();
   renderAll();
   if (notify) {
@@ -1383,12 +1343,6 @@ async function handleBatchFileImport(fileList) {
     }
 
     saveStoredRoster(classRoster);
-    for (const entry of queueEntries) {
-      if (entry.status === 'ready' && entry.rosterId) {
-        const rec = classRoster.find((r) => r.id === entry.rosterId);
-        if (rec) syncRosterRecordToCloudIfSignedIn(rec);
-      }
-    }
     markingQueue = createBatchQueue(queueEntries);
     const firstReadyIdx = markingQueue.findIndex((q) => q.status === 'ready');
     const progress = getQueueProgress(markingQueue);
@@ -1481,7 +1435,6 @@ function saveManualToCommentBank() {
     action: action || getDefaultGuidance(code).action,
   });
   saveStoredCommentBank(commentBank);
-  queueCloudProfileSync();
   renderAll();
   showToast('Saved prompt to Reusable Comment Bank!');
 }
@@ -2665,7 +2618,6 @@ async function importClassBackupJson(file) {
     }
     hydrateTeacherInputs();
     renderAll();
-    syncFullWorkspaceNow(false);
     showToast('Restored class groups, roster, policy & comment bank from backup!');
   } catch {
     showToast('Invalid backup JSON file.');
@@ -2673,363 +2625,20 @@ async function importClassBackupJson(file) {
 }
 
 // =========================================================================
-// MICROSOFT / CLOUD SIGN-IN & REAL-TIME FIRESTORE SYNC
+// LOCAL BACKUP MODAL
 // =========================================================================
-function getProviderDisplayName(user) {
-  const providers = (user?.providerData || []).map((p) => p.providerId);
-  if (providers.includes('microsoft.com')) return 'Microsoft';
-  if (providers.includes('google.com')) return 'Google';
-  return 'Cloud';
-}
-
-function getTeacherInitials(name, email) {
-  const src = (name || email || 'T').trim();
-  const parts = src.split(/[\s@._-]+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  }
-  return src.slice(0, 2).toUpperCase();
-}
-
-function setSyncStatusLabel(text) {
-  const label = document.getElementById('auth-menu-sync-label');
-  if (label) label.textContent = text;
-}
-
-function renderAuthUi() {
-  const signInBtn = document.getElementById('btn-header-save-progress');
-  const tutorialSignInBtn = document.getElementById('btn-tutorial-save-progress');
-  const signedInWrap = document.getElementById('auth-signed-in-wrap');
-
-  if (!currentAuthUser) {
-    signInBtn?.classList.remove('hidden');
-    tutorialSignInBtn?.classList.remove('hidden');
-    signedInWrap?.classList.add('hidden');
-    return;
-  }
-
-  signInBtn?.classList.add('hidden');
-  tutorialSignInBtn?.classList.add('hidden');
-  signedInWrap?.classList.remove('hidden');
-
-  const displayName =
-    teacherPrefs.teacherName || currentAuthUser.displayName || currentAuthUser.email || 'Teacher';
-  const email = currentAuthUser.email || '';
-  const providerLabel = getProviderDisplayName(currentAuthUser);
-
-  const initialsEl = document.getElementById('auth-avatar-initials');
-  const headerNameEl = document.getElementById('auth-header-name');
-  const menuNameEl = document.getElementById('auth-menu-name');
-  const menuEmailEl = document.getElementById('auth-menu-email');
-  const menuProviderEl = document.getElementById('auth-menu-provider');
-
-  if (initialsEl) initialsEl.textContent = getTeacherInitials(displayName, email);
-  if (headerNameEl) headerNameEl.textContent = displayName;
-  if (menuNameEl) menuNameEl.textContent = displayName;
-  if (menuEmailEl) menuEmailEl.textContent = email;
-  if (menuProviderEl) menuProviderEl.textContent = providerLabel;
-}
-
-function showAuthModalError(errorInfo) {
-  const box = document.getElementById('auth-error-box');
-  const titleEl = document.getElementById('auth-error-title');
-  const msgEl = document.getElementById('auth-error-message');
-  if (!box) return;
-
-  if (!errorInfo) {
-    box.classList.add('hidden');
-    return;
-  }
-
-  if (titleEl) titleEl.textContent = errorInfo.title || 'Sign-in issue';
-  if (msgEl) msgEl.textContent = errorInfo.message || '';
-  box.classList.remove('hidden');
-}
-
-function openAuthModal(errorInfo = null) {
-  const modal = document.getElementById('auth-modal');
+function openBackupModal() {
+  const modal = document.getElementById('backup-modal');
   if (!modal) return;
-  showAuthModalError(errorInfo);
   modal.classList.remove('hidden');
   modal.classList.add('flex');
 }
 
-function closeAuthModal() {
-  const modal = document.getElementById('auth-modal');
+function closeBackupModal() {
+  const modal = document.getElementById('backup-modal');
   if (!modal) return;
   modal.classList.add('hidden');
   modal.classList.remove('flex');
-}
-
-function toggleAccountMenu(force) {
-  const popover = document.getElementById('account-popover');
-  const btn = document.getElementById('btn-account-menu');
-  if (!popover) return;
-  accountMenuOpen = typeof force === 'boolean' ? force : !accountMenuOpen;
-  popover.classList.toggle('hidden', !accountMenuOpen);
-  btn?.setAttribute('aria-expanded', accountMenuOpen ? 'true' : 'false');
-}
-
-async function triggerGoogleSignIn() {
-  if (authInFlight) return;
-  authInFlight = true;
-  showAuthModalError(null);
-  try {
-    const user = await signInWithGoogle();
-    closeAuthModal();
-    const who = user?.displayName || user?.email || 'your account';
-    showToast(`Signed in as ${who} — syncing your progress...`);
-  } catch (err) {
-    const info = classifyAuthError(err);
-    if (info.code === 'auth/popup-closed-by-user' || info.code === 'auth/cancelled-popup-request') {
-      showToast(info.message);
-    } else {
-      openAuthModal(info);
-    }
-  } finally {
-    authInFlight = false;
-  }
-}
-
-function buildCurrentProfileCloudState() {
-  return {
-    teacherName: teacherPrefs.teacherName || currentAuthUser?.displayName || '',
-    defaultKeyStage: teacherPrefs.keyStage || appState.keyStage,
-    defaultSubject: teacherPrefs.subject || appState.subject,
-    activeClassGroupId: activeClassGroupId || '',
-    lastTaskTitle: teacherPrefs.lastTaskTitle || appState.unitCode || '',
-    tutorialDismissed: Boolean(tutorialDismissed),
-    markingPolicy: policyList,
-    commentBank,
-  };
-}
-
-function queueCloudProfileSync() {
-  if (!currentAuthUser || !cloudSyncReady) return;
-  clearTimeout(cloudProfileSyncTimer);
-  setSyncStatusLabel('Saving to cloud...');
-  cloudProfileSyncTimer = setTimeout(async () => {
-    if (!currentAuthUser || !cloudSyncReady) return;
-    try {
-      await saveTeacherProfileToCloud(
-        currentAuthUser.uid,
-        currentAuthUser.email || '',
-        buildCurrentProfileCloudState()
-      );
-      setSyncStatusLabel('All progress saved to cloud');
-    } catch (err) {
-      console.error('Profile cloud sync failed:', err);
-      setSyncStatusLabel('Saved locally (cloud sync retry pending)');
-    }
-  }, 450);
-}
-
-async function syncClassGroupToCloudIfSignedIn(group) {
-  if (!currentAuthUser || !cloudSyncReady || !group) return;
-  setSyncStatusLabel('Saving class to cloud...');
-  try {
-    await saveClassGroupToCloud(currentAuthUser.uid, group);
-    setSyncStatusLabel('All progress saved to cloud');
-  } catch (err) {
-    console.error('Class group cloud sync failed:', err);
-  }
-}
-
-async function deleteClassGroupFromCloudIfSignedIn(groupId) {
-  if (!currentAuthUser || !cloudSyncReady || !groupId) return;
-  try {
-    await deleteClassGroupFromCloud(currentAuthUser.uid, groupId);
-  } catch (err) {
-    console.error('Class group cloud delete failed:', err);
-  }
-}
-
-async function syncRosterRecordToCloudIfSignedIn(record) {
-  if (!currentAuthUser || !cloudSyncReady || !record) return;
-  setSyncStatusLabel('Saving student feedback...');
-  try {
-    await saveRosterRecordToCloud(currentAuthUser.uid, record);
-    setSyncStatusLabel('All progress saved to cloud');
-  } catch (err) {
-    console.error('Roster record cloud sync failed:', err);
-  }
-}
-
-async function updateRosterStatusInCloudIfSignedIn(recordId, status) {
-  if (!currentAuthUser || !cloudSyncReady || !recordId) return;
-  try {
-    await updateRosterStatusInCloud(currentAuthUser.uid, recordId, status);
-  } catch (err) {
-    console.error('Roster status cloud update failed:', err);
-  }
-}
-
-async function deleteRosterRecordFromCloudIfSignedIn(recordId) {
-  if (!currentAuthUser || !cloudSyncReady || !recordId) return;
-  try {
-    await deleteRosterRecordFromCloud(currentAuthUser.uid, recordId);
-  } catch (err) {
-    console.error('Roster record cloud delete failed:', err);
-  }
-}
-
-async function syncFullWorkspaceNow(notify = true) {
-  if (!currentAuthUser) return;
-  setSyncStatusLabel('Syncing workspace...');
-  try {
-    await saveTeacherProfileToCloud(
-      currentAuthUser.uid,
-      currentAuthUser.email || '',
-      buildCurrentProfileCloudState()
-    );
-    await Promise.all([
-      ...classGroups.map((g) => saveClassGroupToCloud(currentAuthUser.uid, g)),
-      ...classRoster.map((r) => saveRosterRecordToCloud(currentAuthUser.uid, r)),
-    ]);
-    setSyncStatusLabel('All progress saved to cloud');
-    if (notify) showToast('All classes, registers, and marked work synced to your account!');
-  } catch (err) {
-    console.error('Manual full sync failed:', err);
-    if (notify) showToast('Could not complete cloud sync right now. Local progress is safe.');
-  }
-}
-
-async function handleAuthStateChanged(user) {
-  if (cloudUnsubscribe) {
-    cloudUnsubscribe();
-    cloudUnsubscribe = null;
-  }
-  clearTimeout(cloudProfileSyncTimer);
-
-  if (!user) {
-    currentAuthUser = null;
-    cloudSyncReady = false;
-    toggleAccountMenu(false);
-    renderAuthUi();
-    return;
-  }
-
-  currentAuthUser = user;
-  cloudSyncReady = false;
-  renderAuthUi();
-  setSyncStatusLabel('Syncing your saved classes...');
-
-  try {
-    const cloud = await loadTeacherCloudWorkspace(user.uid);
-    const {
-      merged,
-      needsUpload,
-      isNewCloudProfile,
-      groupsToUpload,
-      rosterToUpload,
-    } = mergeLocalAndCloudWorkspace({
-      local: {
-        teacherPrefs,
-        classGroups,
-        roster: classRoster,
-        markingPolicy: policyList,
-        commentBank,
-        tutorialDismissed,
-      },
-      cloud,
-      authUser: user,
-    });
-
-    classGroups = merged.classGroups;
-    classRoster = merged.roster;
-    teacherPrefs = merged.teacherPrefs;
-    if (merged.markingPolicy.length > 0) policyList = merged.markingPolicy;
-    commentBank = merged.commentBank;
-    tutorialDismissed = merged.tutorialDismissed;
-
-    activeClassGroupId = teacherPrefs.activeClassGroupId || '';
-    selectedHubClassGroupId = activeClassGroupId || ALL_CLASSES_ID;
-
-    saveStoredClassGroups(classGroups);
-    saveStoredRoster(classRoster);
-    saveStoredTeacherPrefs(teacherPrefs, classGroups);
-    saveStoredPolicy(policyList);
-    saveStoredCommentBank(commentBank);
-    saveTutorialDismissed(tutorialDismissed);
-
-    if (!appState.rawText.trim() && !activeStudentId) {
-      const grp = activeClassGroupId
-        ? classGroups.find((g) => g.id === activeClassGroupId) || null
-        : null;
-      appState.classGroupId = activeClassGroupId;
-      appState.keyStage = grp ? grp.keyStage : teacherPrefs.keyStage;
-      appState.subject = grp ? grp.subject : teacherPrefs.subject;
-      appState.unitCode = grp?.defaultTask || teacherPrefs.lastTaskTitle || '';
-    }
-
-    if (needsUpload) {
-      await batchSyncWorkspaceToCloud(user.uid, user.email || '', merged, {
-        isNewCloudProfile,
-        groupsToUpload,
-        rosterToUpload,
-      });
-    }
-
-    cloudSyncReady = true;
-    renderAuthUi();
-    hydrateTeacherInputs();
-    renderAll();
-    setSyncStatusLabel('All progress saved to cloud');
-
-    cloudUnsubscribe = subscribeTeacherCloudWorkspace(user.uid, {
-      onProfile: (profileData) => {
-        if (!profileData) return;
-        const nextPrefs = normalizeTeacherPrefs(
-          {
-            teacherName: profileData.teacherName || teacherPrefs.teacherName,
-            keyStage: profileData.defaultKeyStage || teacherPrefs.keyStage,
-            subject: profileData.defaultSubject || teacherPrefs.subject,
-            activeClassGroupId: profileData.activeClassGroupId ?? activeClassGroupId,
-            lastTaskTitle: profileData.lastTaskTitle ?? teacherPrefs.lastTaskTitle,
-          },
-          classGroups
-        );
-        teacherPrefs = nextPrefs;
-        if (Array.isArray(profileData.markingPolicy) && profileData.markingPolicy.length > 0) {
-          policyList = profileData.markingPolicy;
-          saveStoredPolicy(policyList);
-        }
-        if (Array.isArray(profileData.commentBank)) {
-          commentBank = profileData.commentBank;
-          saveStoredCommentBank(commentBank);
-        }
-        if (typeof profileData.tutorialDismissed === 'boolean') {
-          tutorialDismissed = profileData.tutorialDismissed;
-          saveTutorialDismissed(tutorialDismissed);
-        }
-        saveStoredTeacherPrefs(teacherPrefs, classGroups);
-        renderAuthUi();
-        renderAll();
-      },
-      onClassGroups: (remoteGroups) => {
-        classGroups = normalizeClassGroupsList(remoteGroups);
-        saveStoredClassGroups(classGroups);
-        if (activeClassGroupId && !classGroups.some((g) => g.id === activeClassGroupId)) {
-          activeClassGroupId = '';
-        }
-        renderClassGroupSelect(classGroups, activeClassGroupId);
-        renderAll();
-      },
-      onRoster: (remoteRoster) => {
-        classRoster = remoteRoster.map(hydrateCloudRosterRecord);
-        saveStoredRoster(classRoster);
-        renderAll();
-      },
-      onError: () => {
-        setSyncStatusLabel('Offline — saving locally');
-      },
-    });
-  } catch (err) {
-    console.error('Initial cloud sync error:', err);
-    cloudSyncReady = true;
-    setSyncStatusLabel('Cloud sync paused — local backup active');
-    showToast('Signed in, but could not load cloud data right now. Local browser data is safe.');
-  }
 }
 
 function copyTextToClipboard(text, successMsg) {
@@ -3098,51 +2707,23 @@ function wireEvents() {
     setTutorialDismissed(true);
     showToast('Guide hidden — click "? Guide" in the top bar anytime to reopen.');
   });
-  document.getElementById('btn-header-save-progress')?.addEventListener('click', () =>
-    openAuthModal()
-  );
-  document.getElementById('btn-tutorial-save-progress')?.addEventListener('click', () =>
-    openAuthModal()
-  );
-  document.getElementById('btn-modal-google-signin')?.addEventListener('click', () =>
-    triggerGoogleSignIn()
-  );
+  document.getElementById('btn-header-backup')?.addEventListener('click', openBackupModal);
+  document.getElementById('btn-tutorial-backup')?.addEventListener('click', openBackupModal);
   document.getElementById('btn-modal-export-backup')?.addEventListener('click', () => {
     exportClassBackupJson();
-    closeAuthModal();
+    closeBackupModal();
   });
   document.getElementById('input-modal-import-backup')?.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (file) {
       await importClassBackupJson(file);
-      closeAuthModal();
+      closeBackupModal();
     }
     e.target.value = '';
   });
-  document.getElementById('btn-close-auth-modal')?.addEventListener('click', closeAuthModal);
-  document.getElementById('auth-modal')?.addEventListener('click', (e) => {
-    if (e.target.id === 'auth-modal') closeAuthModal();
-  });
-  document.getElementById('btn-account-menu')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    toggleAccountMenu();
-  });
-  document.getElementById('btn-cloud-sync-now')?.addEventListener('click', () => {
-    toggleAccountMenu(false);
-    syncFullWorkspaceNow(true);
-  });
-  document.getElementById('btn-menu-export-backup')?.addEventListener('click', () => {
-    toggleAccountMenu(false);
-    exportClassBackupJson();
-  });
-  document.getElementById('btn-sign-out')?.addEventListener('click', async () => {
-    toggleAccountMenu(false);
-    try {
-      await signOutTeacher();
-      showToast('Signed out — local browser copy kept safe.');
-    } catch {
-      showToast('Could not sign out right now.');
-    }
+  document.getElementById('btn-close-backup-modal')?.addEventListener('click', closeBackupModal);
+  document.getElementById('backup-modal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'backup-modal') closeBackupModal();
   });
   document.getElementById('btn-open-quick-setup')?.addEventListener('click', openQuickSetupModal);
   document.getElementById('btn-edit-class-register')?.addEventListener('click', openQuickSetupModal);
@@ -3462,7 +3043,6 @@ function wireEvents() {
       }
       if (activeStudentId === id) activeStudentId = null;
       saveStoredRoster(classRoster);
-      deleteRosterRecordFromCloudIfSignedIn(id);
       renderAll();
       showToast('Removed learner from Class Roster');
     }
@@ -3476,7 +3056,6 @@ function wireEvents() {
       target.status = sel.value;
       if (activeStudentId === id) appState.status = sel.value;
       saveStoredRoster(classRoster);
-      updateRosterStatusInCloudIfSignedIn(id, sel.value);
       renderAll();
       showToast(`Updated ${target.studentName} status to ${sel.value}`);
     }
@@ -3512,7 +3091,6 @@ function wireEvents() {
     target[field] = e.target.value;
     if (field === 'defaultAction') target.studentHint = e.target.value;
     saveStoredPolicy(policyList);
-    queueCloudProfileSync();
     renderPolicyEverywhere(policyList);
   });
   document.getElementById('policy-editor-list')?.addEventListener('change', (e) => {
@@ -3523,7 +3101,6 @@ function wireEvents() {
     if (!target) return;
     target.color = e.target.value;
     saveStoredPolicy(policyList);
-    queueCloudProfileSync();
     renderAll();
   });
   document.getElementById('policy-editor-list')?.addEventListener('click', (e) => {
@@ -3532,7 +3109,6 @@ function wireEvents() {
     const code = delBtn.getAttribute('data-delete-policy-code');
     policyList = policyList.filter((p) => p.code !== code);
     saveStoredPolicy(policyList);
-    queueCloudProfileSync();
     renderAll();
     showToast(`Removed custom policy code [${code}]`);
   });
@@ -3564,7 +3140,6 @@ function wireEvents() {
       builtIn: false,
     });
     saveStoredPolicy(policyList);
-    queueCloudProfileSync();
     document.getElementById('policy-new-code').value = '';
     document.getElementById('policy-new-name').value = '';
     document.getElementById('policy-new-action').value = '';
@@ -3574,7 +3149,6 @@ function wireEvents() {
   document.getElementById('btn-reset-policy')?.addEventListener('click', () => {
     policyList = DEFAULT_POLICY.map((p) => ({ ...p }));
     saveStoredPolicy(policyList);
-    queueCloudProfileSync();
     renderAll();
     showToast('Reset School Marking Policy to defaults');
   });
@@ -3603,7 +3177,6 @@ function wireEvents() {
       action: action || getDefaultGuidance(code).action,
     });
     saveStoredCommentBank(commentBank);
-    queueCloudProfileSync();
     document.getElementById('cb-new-title').value = '';
     document.getElementById('cb-new-model').value = '';
     document.getElementById('cb-new-action').value = '';
@@ -3621,7 +3194,6 @@ function wireEvents() {
       const id = delBtn.getAttribute('data-delete-comment-id');
       commentBank = commentBank.filter((c) => c.id !== id);
       saveStoredCommentBank(commentBank);
-      queueCloudProfileSync();
       renderAll();
       showToast('Deleted comment from bank');
     }
@@ -3629,12 +3201,6 @@ function wireEvents() {
 
   // Global dismiss handlers
   document.addEventListener('mousedown', (e) => {
-    if (accountMenuOpen) {
-      const wrap = document.getElementById('auth-signed-in-wrap');
-      if (wrap && !wrap.contains(e.target)) {
-        toggleAccountMenu(false);
-      }
-    }
     if (!popoverState.open) return;
     const popover = document.getElementById('highlight-popover');
     const container = document.getElementById('annotated-text-container');
@@ -3648,8 +3214,7 @@ function wireEvents() {
       closeEmailModal();
       closeSlideProjectModal();
       closeQuickSetupModal();
-      closeAuthModal();
-      toggleAccountMenu(false);
+      closeBackupModal();
       return;
     }
 
@@ -3727,18 +3292,6 @@ function bootApp() {
     wireEvents();
   } catch (err) {
     console.error('Failed while wiring UI events:', err);
-  }
-
-  try {
-    renderAuthUi();
-  } catch (err) {
-    console.error('Failed while rendering auth controls:', err);
-  }
-
-  try {
-    subscribeToAuthState(handleAuthStateChanged);
-  } catch (err) {
-    console.warn('Cloud auth listener unavailable; continuing in offline mode.', err);
   }
 
   if (window.location.hash && window.location.hash.startsWith('#feedback=')) {

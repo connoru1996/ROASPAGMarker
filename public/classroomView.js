@@ -5,15 +5,15 @@ import {
   getPolicyMap,
   aggregateClassSpag,
   generateStarterSlide,
-} from '/shared/classroom.js';
-import { DEFAULT_KEY_STAGE, getKeyStagePreset, isValidKeyStage } from '/shared/keyStages.js';
+} from './shared/classroom.js';
+import { DEFAULT_KEY_STAGE, getKeyStagePreset, isValidKeyStage } from './shared/keyStages.js';
 import {
   ALL_CLASSES_ID,
   normalizeClassGroupsList,
   normalizeTeacherPrefs,
   filterRosterByClassGroup,
   getClassGroupCounts,
-} from '/shared/classGroups.js';
+} from './shared/classGroups.js';
 
 const STORAGE_KEYS = {
   roster: 'spag_hub_class_roster_v1',

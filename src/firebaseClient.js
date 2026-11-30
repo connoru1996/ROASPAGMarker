@@ -31,9 +31,19 @@ import {
   VALID_ROSTER_STATUSES,
 } from '../public/shared/cloudSync.js';
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
+let app = null;
+let db = null;
+let auth = null;
+
+try {
+  app = initializeApp(firebaseConfig);
+  db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  auth = getAuth(app);
+} catch (error) {
+  console.warn('Firebase initialization unavailable; continuing in offline local mode.', error);
+}
+
+export { db, auth };
 
 export const OperationType = Object.freeze({
   CREATE: 'create',
@@ -48,13 +58,13 @@ export function handleFirestoreError(error, operationType, path) {
   const errInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid ?? null,
-      email: auth.currentUser?.email ?? null,
-      emailVerified: auth.currentUser?.emailVerified ?? null,
-      isAnonymous: auth.currentUser?.isAnonymous ?? null,
-      tenantId: auth.currentUser?.tenantId ?? null,
+      userId: auth?.currentUser?.uid ?? null,
+      email: auth?.currentUser?.email ?? null,
+      emailVerified: auth?.currentUser?.emailVerified ?? null,
+      isAnonymous: auth?.currentUser?.isAnonymous ?? null,
+      tenantId: auth?.currentUser?.tenantId ?? null,
       providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
+        auth?.currentUser?.providerData?.map((provider) => ({
           providerId: provider.providerId,
           email: provider.email,
         })) || [],
@@ -67,6 +77,7 @@ export function handleFirestoreError(error, operationType, path) {
 }
 
 async function testConnection() {
+  if (!db) return;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
@@ -78,10 +89,21 @@ async function testConnection() {
 testConnection();
 
 export function subscribeToAuthState(callback) {
+  if (!auth) {
+    try {
+      callback(null);
+    } catch {
+      // Ignore callback error in offline mode
+    }
+    return () => {};
+  }
   return onAuthStateChanged(auth, callback);
 }
 
 export async function signInWithGoogle() {
+  if (!auth) {
+    throw new Error('Cloud sign-in is unavailable in this browser session. Your work is saved locally.');
+  }
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   const result = await signInWithPopup(auth, provider);
@@ -89,10 +111,12 @@ export async function signInWithGoogle() {
 }
 
 export async function signOutTeacher() {
+  if (!auth) return;
   await signOut(auth);
 }
 
 export async function loadTeacherCloudWorkspace(uid) {
+  if (!db) return { profile: null, classGroups: [], roster: [] };
   const safeUid = toSafeFirestoreId(uid, 'user');
   const profilePath = `teachers/${safeUid}`;
   const groupsPath = `teachers/${safeUid}/classGroups`;
@@ -130,6 +154,7 @@ export async function loadTeacherCloudWorkspace(uid) {
 }
 
 export function subscribeTeacherCloudWorkspace(uid, handlers = {}) {
+  if (!db) return () => {};
   const safeUid = toSafeFirestoreId(uid, 'user');
   const profilePath = `teachers/${safeUid}`;
   const groupsPath = `teachers/${safeUid}/classGroups`;
@@ -193,6 +218,7 @@ export function subscribeTeacherCloudWorkspace(uid, handlers = {}) {
 }
 
 export async function saveTeacherProfileToCloud(uid, email, state) {
+  if (!db) return;
   const safeUid = toSafeFirestoreId(uid, 'user');
   const profilePath = `teachers/${safeUid}`;
   const ref = doc(db, 'teachers', safeUid);
@@ -219,6 +245,7 @@ export async function saveTeacherProfileToCloud(uid, email, state) {
 }
 
 export async function saveClassGroupToCloud(uid, group) {
+  if (!db) return;
   const safeUid = toSafeFirestoreId(uid, 'user');
   const sanitized = sanitizeClassGroupPayload(group, safeUid);
   const groupPath = `teachers/${safeUid}/classGroups/${sanitized.id}`;
@@ -245,6 +272,7 @@ export async function saveClassGroupToCloud(uid, group) {
 }
 
 export async function deleteClassGroupFromCloud(uid, groupId) {
+  if (!db) return;
   const safeUid = toSafeFirestoreId(uid, 'user');
   const safeGroupId = toSafeFirestoreId(groupId, 'grp');
   const groupPath = `teachers/${safeUid}/classGroups/${safeGroupId}`;
@@ -256,6 +284,7 @@ export async function deleteClassGroupFromCloud(uid, groupId) {
 }
 
 export async function saveRosterRecordToCloud(uid, record) {
+  if (!db) return;
   const safeUid = toSafeFirestoreId(uid, 'user');
   const sanitized = sanitizeRosterRecordPayload(record, safeUid);
   const recordPath = `teachers/${safeUid}/roster/${sanitized.id}`;
@@ -282,6 +311,7 @@ export async function saveRosterRecordToCloud(uid, record) {
 }
 
 export async function updateRosterStatusInCloud(uid, recordId, status) {
+  if (!db) return;
   const safeUid = toSafeFirestoreId(uid, 'user');
   const safeRecordId = toSafeFirestoreId(recordId, 'student');
   const safeStatus = VALID_ROSTER_STATUSES.includes(status) ? status : 'Marked';
@@ -298,6 +328,7 @@ export async function updateRosterStatusInCloud(uid, recordId, status) {
 }
 
 export async function deleteRosterRecordFromCloud(uid, recordId) {
+  if (!db) return;
   const safeUid = toSafeFirestoreId(uid, 'user');
   const safeRecordId = toSafeFirestoreId(recordId, 'student');
   const recordPath = `teachers/${safeUid}/roster/${safeRecordId}`;
@@ -309,6 +340,7 @@ export async function deleteRosterRecordFromCloud(uid, recordId) {
 }
 
 export async function batchSyncWorkspaceToCloud(uid, email, workspace, options = {}) {
+  if (!db) return;
   const safeUid = toSafeFirestoreId(uid, 'user');
   const profilePath = `teachers/${safeUid}`;
   const profileRef = doc(db, 'teachers', safeUid);

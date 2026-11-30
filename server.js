@@ -27,18 +27,18 @@ export function createApp() {
     res.json({ status: 'ok' });
   });
 
-  // Serve only browser-safe static assets from /public with no-cache headers so live deployments never run stale ES modules
-  app.use(
-    express.static(PUBLIC_DIR, {
-      dotfiles: 'ignore',
-      index: false,
-      etag: false,
-      setHeaders: (res) => {
-        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-        res.setHeader('Pragma', 'no-cache');
-      },
-    })
-  );
+  // Serve only browser-safe static assets from /public (at both /public and / for GitHub Pages parity) with no-cache headers
+  const staticOptions = {
+    dotfiles: 'ignore',
+    index: false,
+    etag: false,
+    setHeaders: (res) => {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+    },
+  };
+  app.use('/public', express.static(PUBLIC_DIR, staticOptions));
+  app.use(express.static(PUBLIC_DIR, staticOptions));
 
   // Read-only .docx extraction endpoint (processes strictly in memory)
   app.post(

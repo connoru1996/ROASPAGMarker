@@ -131,14 +131,24 @@ test('GET / and /Index.html serve index.html with 200 status and no-cache header
     assert.match(res.headers.get('cache-control') || '', /no-store/i);
     const html = await res.text();
     assert.match(html, /SPaG &amp; Literacy Feedback Hub|SPaG & Literacy Feedback Hub/);
+    assert.match(html, /src="\.\/public\/app\.bundle\.js\?v=/);
 
     const legacyRes = await fetch(`${baseUrl}/Index.html`);
     assert.equal(legacyRes.status, 200);
   });
 });
 
-test('GET /shared/wordBanks.js is served with no-cache headers while server files remain blocked (404)', async () => {
+test('GET /public/app.bundle.js, /public/pdfExtractor.bundle.js, and /shared/wordBanks.js serve with no-cache while server files remain blocked (404)', async () => {
   await withServer(async (baseUrl) => {
+    for (const bundlePath of ['/public/app.bundle.js', '/app.bundle.js', '/public/pdfExtractor.bundle.js']) {
+      const bundleRes = await fetch(`${baseUrl}${bundlePath}`);
+      assert.equal(bundleRes.status, 200, `Expected 200 for ${bundlePath}`);
+      assert.match(bundleRes.headers.get('cache-control') || '', /no-store/i);
+      assert.match(bundleRes.headers.get('content-type') || '', /javascript/i);
+      const bundleCode = await bundleRes.text();
+      assert.ok(bundleCode.length > 5000, `Expected ${bundlePath} to be non-empty`);
+    }
+
     const pubRes = await fetch(`${baseUrl}/shared/wordBanks.js`);
     assert.equal(pubRes.status, 200);
     assert.match(pubRes.headers.get('cache-control') || '', /no-store/i);

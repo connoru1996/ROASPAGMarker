@@ -1,18 +1,18 @@
-import { getWordBankForSubject, getWordBankUsage } from '/shared/wordBanks.js';
+import { getWordBankForSubject, getWordBankUsage } from './shared/wordBanks.js';
 import {
   analyseDraftLocally,
   findSnippetRanges,
   getDefaultGuidanceForCode,
   getDraftStats,
   reconcileItemsForDraftChange,
-} from '/shared/analyser.js';
+} from './shared/analyser.js';
 import {
   COLOR_THEMES,
   DEFAULT_POLICY,
   getPolicyMap,
   sanitizePolicyCode,
   upsertRosterRecord,
-} from '/shared/classroom.js';
+} from './shared/classroom.js';
 import {
   MAX_BATCH_FILES,
   isSupportedDraftFilename,
@@ -24,12 +24,16 @@ import {
   getPrevQueueIndex,
   markQueueItemReviewed,
   resolvePopoverShortcutKey,
-} from '/shared/batchQueue.js';
+} from './shared/batchQueue.js';
+import {
+  extractTextFromDocxArrayBuffer,
+  extractTextFromPdfArrayBuffer,
+} from './shared/browserExtractors.js';
 import {
   DEFAULT_KEY_STAGE,
   getKeyStagePreset,
   isValidKeyStage,
-} from '/shared/keyStages.js';
+} from './shared/keyStages.js';
 import {
   ALL_CLASSES_ID,
   upsertClassGroup,
@@ -38,7 +42,7 @@ import {
   normalizeClassGroupsList,
   normalizeTeacherPrefs,
   parseClassStudentList,
-} from '/shared/classGroups.js';
+} from './shared/classGroups.js';
 import {
   loadStoredRoster,
   saveStoredRoster,
@@ -60,12 +64,12 @@ import {
   renderStudioCommentChips,
   renderClassRosterStrip,
   renderClassHub,
-} from '/classroomView.js';
+} from './classroomView.js';
 import {
   mergeLocalAndCloudWorkspace,
   classifyAuthError,
   hydrateCloudRosterRecord,
-} from '/shared/cloudSync.js';
+} from './shared/cloudSync.js';
 import {
   subscribeToAuthState,
   signInWithGoogle,
@@ -79,7 +83,7 @@ import {
   updateRosterStatusInCloud,
   deleteRosterRecordFromCloud,
   batchSyncWorkspaceToCloud,
-} from '/firebaseClient.bundle.js';
+} from '../src/firebaseClient.js';
 
 // =========================================================================
 // APPLICATION STATE
@@ -1160,16 +1164,47 @@ function setBatchProgressUi({ visible, current = 0, total = 0, label = '' }) {
 
 const DEFAULT_DROPZONE_TEXT = 'Drop .docx, .pdf, or .txt files here';
 
+let pdfExtractorLoaderPromise = null;
+
+function loadBrowserPdfExtractor() {
+  if (typeof window !== 'undefined' && typeof window.SpagPdfExtractor?.extractText === 'function') {
+    return Promise.resolve(window.SpagPdfExtractor.extractText);
+  }
+  if (pdfExtractorLoaderPromise) return pdfExtractorLoaderPromise;
+
+  pdfExtractorLoaderPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = './public/pdfExtractor.bundle.js?v=20261130d';
+    script.async = true;
+    script.onload = () => {
+      if (typeof window.SpagPdfExtractor?.extractText === 'function') {
+        resolve(window.SpagPdfExtractor.extractText);
+      } else {
+        pdfExtractorLoaderPromise = null;
+        reject(new Error('PDF reader failed to initialise in this browser.'));
+      }
+    };
+    script.onerror = () => {
+      pdfExtractorLoaderPromise = null;
+      reject(new Error('Could not load the built-in PDF reader script.'));
+    };
+    document.head.appendChild(script);
+  });
+
+  return pdfExtractorLoaderPromise;
+}
+
 async function extractSingleDraftFile(file) {
   const ext = getDraftFileExtension(file.name);
   if (!ext) {
     throw new Error('Unsupported file type (use .docx, .pdf, or .txt files).');
   }
 
+  const meta = parseClientFilenameMeta(file.name);
+
   if (ext === '.txt') {
     const extractedText = (await file.text()).replace(/\r\n/g, '\n').trim();
     if (!extractedText) throw new Error('Text file is empty.');
-    const meta = parseClientFilenameMeta(file.name);
     return {
       text: extractedText,
       suggestedStudentName: meta.studentName,
@@ -1178,30 +1213,24 @@ async function extractSingleDraftFile(file) {
     };
   }
 
-  const endpoint = ext === '.pdf' ? '/api/extract-pdf' : '/api/extract-docx';
-  const contentType =
-    ext === '.pdf'
-      ? 'application/pdf'
-      : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   const buffer = await file.arrayBuffer();
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: {
-      'Content-Type': contentType,
-      'X-File-Name': encodeURIComponent(file.name),
-    },
-    body: buffer,
-  });
 
-  const data = await parseApiJsonResponse(response, `Could not read ${ext} file.`);
-  if (typeof data.text !== 'string' || !data.text.trim()) {
-    throw new Error(`No readable text was found inside this ${ext} file.`);
+  if (ext === '.docx') {
+    const data = await extractTextFromDocxArrayBuffer(buffer);
+    return {
+      text: data.text,
+      suggestedStudentName: meta.studentName,
+      suggestedUnitCode: meta.unitCode,
+      wordCount: data.wordCount || getDraftStats(data.text).wordCount,
+    };
   }
+
+  const pdfExtractFn = await loadBrowserPdfExtractor();
+  const data = await extractTextFromPdfArrayBuffer(buffer, pdfExtractFn);
   return {
     text: data.text,
-    suggestedStudentName: data.suggestedStudentName || '',
-    suggestedUnitCode: data.suggestedUnitCode || '',
+    suggestedStudentName: meta.studentName,
+    suggestedUnitCode: meta.unitCode,
     wordCount: data.wordCount || getDraftStats(data.text).wordCount,
   };
 }
@@ -3688,10 +3717,29 @@ function wireEvents() {
   });
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-  wireEvents();
-  renderAuthUi();
-  subscribeToAuthState(handleAuthStateChanged);
+let appBooted = false;
+
+function bootApp() {
+  if (appBooted) return;
+  appBooted = true;
+
+  try {
+    wireEvents();
+  } catch (err) {
+    console.error('Failed while wiring UI events:', err);
+  }
+
+  try {
+    renderAuthUi();
+  } catch (err) {
+    console.error('Failed while rendering auth controls:', err);
+  }
+
+  try {
+    subscribeToAuthState(handleAuthStateChanged);
+  } catch (err) {
+    console.warn('Cloud auth listener unavailable; continuing in offline mode.', err);
+  }
 
   if (window.location.hash && window.location.hash.startsWith('#feedback=')) {
     try {
@@ -3711,13 +3759,29 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  const initialScopedRoster = activeClassGroupId
-    ? filterRosterByClassGroup(classRoster, activeClassGroupId)
-    : classRoster;
-  if (initialScopedRoster.length > 0) {
-    loadLearnerIntoStudio(initialScopedRoster[0].id, false);
-  } else {
-    hydrateTeacherInputs();
-    renderAll();
+  try {
+    const initialScopedRoster = activeClassGroupId
+      ? filterRosterByClassGroup(classRoster, activeClassGroupId)
+      : classRoster;
+    if (initialScopedRoster.length > 0) {
+      loadLearnerIntoStudio(initialScopedRoster[0].id, false);
+    } else {
+      hydrateTeacherInputs();
+      renderAll();
+    }
+  } catch (err) {
+    console.error('Initial workspace render error:', err);
+    try {
+      hydrateTeacherInputs();
+      renderAll();
+    } catch {
+      // Fallback already attempted
+    }
   }
-});
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', bootApp, { once: true });
+} else {
+  bootApp();
+}

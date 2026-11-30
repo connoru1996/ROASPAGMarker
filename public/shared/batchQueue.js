@@ -1,9 +1,8 @@
 export const MAX_BATCH_FILES = 40;
-export const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
-export const ALLOWED_BATCH_EXTENSIONS = ['.docx', '.pdf', '.txt', ...IMAGE_EXTENSIONS];
+export const ALLOWED_BATCH_EXTENSIONS = ['.docx', '.pdf', '.txt'];
 
 /**
- * Checks whether a filename has a supported coursework draft or exercise book photo extension.
+ * Checks whether a filename has a supported coursework draft extension (.docx, .pdf, .txt).
  */
 export function isSupportedDraftFilename(filename = '') {
   const lower = String(filename || '').trim().toLowerCase();
@@ -11,15 +10,7 @@ export function isSupportedDraftFilename(filename = '') {
 }
 
 /**
- * Checks whether a filename is a supported handwritten exercise book photo (.jpg, .jpeg, .png, .webp).
- */
-export function isImageDraftFilename(filename = '') {
-  const lower = String(filename || '').trim().toLowerCase();
-  return IMAGE_EXTENSIONS.some((ext) => lower.endsWith(ext));
-}
-
-/**
- * Returns the lowercase file extension (e.g., '.docx', '.pdf', '.txt', '.jpg') or ''.
+ * Returns the lowercase file extension (e.g., '.docx', '.pdf', '.txt') or ''.
  */
 export function getDraftFileExtension(filename = '') {
   const lower = String(filename || '').trim().toLowerCase();
@@ -33,7 +24,7 @@ export function getDraftFileExtension(filename = '') {
 export function parseClientFilenameMeta(filename = '') {
   const base = String(filename || '')
     .replace(/^.*[/\\]/, '')
-    .replace(/\.(docx|pdf|txt|jpe?g|png|webp)$/i, '')
+    .replace(/\.(docx|pdf|txt)$/i, '')
     .replace(/[_-]+/g, ' ')
     .trim();
 

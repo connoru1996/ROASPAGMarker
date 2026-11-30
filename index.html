@@ -435,44 +435,6 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- HANDWRITTEN EXERCISE BOOK PHOTO VIEWER MODAL (IN-MEMORY ONLY)         -->
-  <!-- ===================================================================== -->
-  <div id="photo-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="photo-viewer-title"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-xs p-4 no-print">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/80 shrink-0">
-        <div class="min-w-0">
-          <h2 id="photo-viewer-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">Original Exercise Book Photo</h2>
-          <p id="photo-viewer-subtitle" class="text-xs text-slate-500 truncate">Kept in browser memory only — never uploaded to cloud storage</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-          <button id="btn-photo-rotate-left" type="button" aria-label="Rotate photo 90 degrees left"
-            class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors whitespace-nowrap">
-            &#8634; Rotate Left
-          </button>
-          <button id="btn-photo-rotate-right" type="button" aria-label="Rotate photo 90 degrees right"
-            class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors whitespace-nowrap">
-            &#8635; Rotate Right
-          </button>
-          <button id="btn-photo-zoom-toggle" type="button" aria-label="Toggle photo zoom"
-            class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors whitespace-nowrap tabular-nums">
-            Zoom 1.5&times;
-          </button>
-          <button id="btn-close-photo-modal" type="button" aria-label="Close original photo viewer"
-            class="text-slate-500 hover:text-slate-800 p-1.5 rounded-lg hover:bg-slate-200/80 transition-colors ml-1">
-            &#10005;
-          </button>
-        </div>
-      </div>
-      <div id="photo-viewer-canvas" class="flex-1 overflow-auto bg-slate-900 p-6 flex items-center justify-center min-h-[340px]">
-        <img id="photo-viewer-img" src="" alt="Scanned handwritten student exercise book page"
-          class="max-w-full max-h-[68vh] object-contain rounded-lg shadow-lg transition-transform duration-150 origin-center" />
-      </div>
-      <div id="photo-viewer-note-bar" class="hidden px-5 py-2.5 bg-amber-50 border-t border-amber-200 text-xs text-amber-900 shrink-0"></div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
   <!-- SAVE PROGRESS & CLOUD SYNC MODAL (GOOGLE + ONEDRIVE BACKUP FILE)      -->
   <!-- ===================================================================== -->
   <div id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title"
@@ -582,8 +544,8 @@
           class="text-left p-3 rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 hover:border-blue-300 transition-colors flex items-start gap-2.5">
           <span id="tut-badge-2" class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">2</span>
           <div class="min-w-0">
-            <span class="block text-xs font-bold text-slate-900">Paste, drop files, or scan book photos</span>
-            <span class="block text-[11px] text-slate-600 mt-0.5 leading-snug">Drop Word/PDF/TXT files or photograph handwritten exercise books for instant SPaG scanning.</span>
+            <span class="block text-xs font-bold text-slate-900">Paste or drop Word / PDF / TXT files</span>
+            <span class="block text-[11px] text-slate-600 mt-0.5 leading-snug">Paste student writing or drop a class set of files for instant offline SPaG marking.</span>
           </div>
         </button>
 
@@ -856,40 +818,15 @@
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
                 </span>
                 <div class="min-w-0">
-                  <p id="dropzone-status" class="text-xs font-semibold text-slate-700 truncate">Drop .docx, .pdf, .txt, or handwritten book photos</p>
+                  <p id="dropzone-status" class="text-xs font-semibold text-slate-700 truncate">Drop .docx, .pdf, or .txt files here</p>
                   <p class="text-[11px] text-slate-500">Single or batch upload auto-scans every draft into a Marking Queue</p>
                 </div>
               </div>
               <span class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 whitespace-nowrap">
                 Browse
               </span>
-              <input id="input-draft-file" type="file" multiple accept=".docx,.pdf,.txt,.jpg,.jpeg,.png,.webp,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain,image/jpeg,image/png,image/webp" class="sr-only" />
+              <input id="input-draft-file" type="file" multiple accept=".docx,.pdf,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain" class="sr-only" />
             </label>
-
-            <!-- Dedicated Handwritten Exercise Book Photo Scan Control (Camera or Image Upload) -->
-            <div class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-amber-50/80 border border-amber-200/90">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0" aria-hidden="true">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                  </svg>
-                </span>
-                <div class="min-w-0">
-                  <p class="text-xs font-semibold text-amber-950 truncate">Handwritten exercise book?</p>
-                  <p class="text-[11px] text-amber-900/80 truncate">Keeps student SPaG errors intact</p>
-                </div>
-              </div>
-              <button id="btn-scan-handwritten-photo" type="button"
-                class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-semibold text-xs shadow-2xs transition-colors whitespace-nowrap">
-                <svg id="btn-photo-scan-spinner" class="hidden w-3.5 h-3.5 animate-spin text-white" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-                </svg>
-                <span id="btn-scan-photo-label">Scan Book Photo</span>
-              </button>
-              <input id="input-handwritten-photo" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" capture="environment" multiple class="sr-only" />
-            </div>
 
             <div id="batch-upload-progress" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-1.5">
               <div class="flex items-center justify-between gap-2 text-xs font-semibold text-blue-900">
@@ -901,45 +838,17 @@
               </div>
             </div>
 
-            <!-- In-Memory Scanned Exercise Book Photo Preview Strip -->
-            <div id="scanned-photo-preview-bar" class="hidden p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2.5">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <button id="btn-photo-thumb-open" type="button" aria-label="Open full-size exercise book photo"
-                  class="w-12 h-12 rounded-lg border border-slate-300 bg-white overflow-hidden shrink-0 hover:ring-2 hover:ring-blue-500 transition-all">
-                  <img id="scanned-photo-thumb" src="" alt="Exercise book photo thumbnail" class="w-full h-full object-cover" />
-                </button>
-                <div class="min-w-0">
-                  <p id="scanned-photo-meta" class="text-xs font-semibold text-slate-800 truncate">Scanned handwritten photo</p>
-                  <p id="scanned-photo-note" class="text-[11px] text-slate-600 truncate">Verbatim transcript loaded below — click Inspect to check handwriting</p>
-                </div>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btn-inspect-scanned-photo" type="button"
-                  class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 font-semibold text-xs transition-colors whitespace-nowrap">
-                  Inspect Photo
-                </button>
-                <button id="btn-remove-scanned-photo" type="button" aria-label="Remove scanned photo preview"
-                  class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors text-xs font-bold">
-                  &#10005;
-                </button>
-              </div>
-            </div>
-
             <div id="imported-file-banner" class="hidden px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 text-xs text-emerald-900">
               <span id="imported-file-label" class="font-medium truncate"></span>
               <button id="btn-dismiss-import" type="button" aria-label="Dismiss import notice" class="text-emerald-700 hover:text-emerald-950 font-bold shrink-0">✕</button>
             </div>
 
-            <div id="analysis-error-banner" role="alert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-2">
+            <div id="analysis-error-banner" role="alert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900">
               <p id="analysis-error-text" class="font-medium"></p>
-              <button id="btn-fallback-local-scan" type="button"
-                class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-100 text-rose-800 border border-rose-300 font-semibold text-xs transition-colors">
-                Run Quick Scan Instead
-              </button>
             </div>
 
             <textarea id="input-student-text" rows="10"
-              placeholder="Paste the student's work here, drop .docx / .pdf / .txt files, or scan a handwritten exercise book photo above..."
+              placeholder="Paste the student's work here, or drop one or more .docx / .pdf / .txt files above — marks SPaG automatically..."
               class="w-full p-3.5 text-sm leading-relaxed rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
 
             <div class="flex items-center justify-between text-xs text-slate-500 tabular-nums">
@@ -947,20 +856,11 @@
               <span id="draft-footer-note">Read-only import · original file untouched</span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <div class="pt-1">
               <button id="btn-local-analyse" type="button"
-                class="py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 whitespace-nowrap">
+                class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 whitespace-nowrap">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
-                <span>Quick Scan</span>
-              </button>
-
-              <button id="btn-ai-analyse" type="button"
-                class="py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-800 border border-slate-300 font-semibold text-sm transition-colors flex items-center justify-center gap-2 whitespace-nowrap">
-                <svg id="btn-ai-spinner" class="hidden w-4 h-4 animate-spin text-blue-600" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-                </svg>
-                <span id="btn-ai-analyse-label">Deep AI Scan</span>
+                <span>Scan &amp; Mark SPaG</span>
               </button>
             </div>
           </div>
@@ -1501,6 +1401,6 @@
     </div>
   </main>
 
-  <script type="module" src="/app.js?v=20261130"></script>
+  <script type="module" src="/app.js?v=20261130b"></script>
 </body>
 </html>

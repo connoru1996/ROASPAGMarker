@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isSupportedDraftFilename,
-  isImageDraftFilename,
   getDraftFileExtension,
   parseClientFilenameMeta,
   createBatchQueue,
@@ -14,26 +13,20 @@ import {
 } from './public/shared/batchQueue.js';
 import { DEFAULT_POLICY } from './public/shared/classroom.js';
 
-test('isSupportedDraftFilename, isImageDraftFilename, and getDraftFileExtension recognize docs and exercise book photos', () => {
+test('isSupportedDraftFilename and getDraftFileExtension recognize .docx, .pdf, and .txt files', () => {
   assert.equal(isSupportedDraftFilename('Maya_Unit1.docx'), true);
   assert.equal(isSupportedDraftFilename('Jordan_Report.PDF'), true);
   assert.equal(isSupportedDraftFilename('essay.txt'), true);
-  assert.equal(isSupportedDraftFilename('book_page.jpg'), true);
-  assert.equal(isSupportedDraftFilename('photo.PNG'), true);
-  assert.equal(isSupportedDraftFilename('scan.webp'), true);
+  assert.equal(isSupportedDraftFilename('photo.png'), false);
   assert.equal(isSupportedDraftFilename('vector.svg'), false);
   assert.equal(isSupportedDraftFilename('archive.zip'), false);
 
-  assert.equal(isImageDraftFilename('book_page.JPG'), true);
-  assert.equal(isImageDraftFilename('photo.png'), true);
-  assert.equal(isImageDraftFilename('Maya_Unit1.docx'), false);
-
   assert.equal(getDraftFileExtension('Liam_Unit2.PDF'), '.pdf');
-  assert.equal(getDraftFileExtension('Page_1.JPEG'), '.jpeg');
+  assert.equal(getDraftFileExtension('essay.TXT'), '.txt');
   assert.equal(getDraftFileExtension('archive.zip'), '');
 });
 
-test('parseClientFilenameMeta extracts learner name and unit code from docs and named photo filenames', () => {
+test('parseClientFilenameMeta extracts learner name and unit code from document filenames', () => {
   const pdfMeta = parseClientFilenameMeta('Sam_Patel_Unit_2_M1.pdf');
   assert.equal(pdfMeta.studentName, 'Sam Patel');
   assert.match(pdfMeta.unitCode, /Unit 2/i);
@@ -41,10 +34,6 @@ test('parseClientFilenameMeta extracts learner name and unit code from docs and 
   const txtMeta = parseClientFilenameMeta('Chloe-Davies-Task-1.txt');
   assert.equal(txtMeta.studentName, 'Chloe Davies');
   assert.match(txtMeta.unitCode, /Task 1/i);
-
-  const photoMeta = parseClientFilenameMeta('Ruby_Evans_Task_3.jpg');
-  assert.equal(photoMeta.studentName, 'Ruby Evans');
-  assert.match(photoMeta.unitCode, /Task 3/i);
 });
 
 test('batch queue progress, reviewed toggling, and prev/next navigation skip errored files cleanly', () => {

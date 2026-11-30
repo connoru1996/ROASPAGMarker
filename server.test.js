@@ -143,7 +143,7 @@ test('GET /shared/wordBanks.js is served with no-cache headers while server file
     assert.equal(pubRes.status, 200);
     assert.match(pubRes.headers.get('cache-control') || '', /no-store/i);
 
-    for (const privatePath of ['/server.js', '/lib/gemini.js', '/.env.example', '/package.json']) {
+    for (const privatePath of ['/server.js', '/lib/docxExtractor.js', '/.env.example', '/package.json']) {
       const res = await fetch(`${baseUrl}${privatePath}`);
       assert.equal(res.status, 404, `Expected 404 for ${privatePath}`);
     }
@@ -235,118 +235,4 @@ test('POST /api/extract-pdf extracts text from a valid .pdf buffer and rejects i
   });
 });
 
-test('POST /api/analyse validates input and returns structured items from analyseFn', async () => {
-  const receivedArgs = [];
-  await withServer(
-    async (baseUrl) => {
-      const emptyRes = await fetch(`${baseUrl}/api/analyse`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: '   ' }),
-      });
-      assert.equal(emptyRes.status, 400);
-
-      const okRes = await fetch(`${baseUrl}/api/analyse`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: 'The system needs to scramble the data.',
-          subject: 'IT / Computing',
-          unitCode: 'Unit 2',
-          keyStage: 'ks2',
-        }),
-      });
-      assert.equal(okRes.status, 200);
-      const data = await okRes.json();
-      assert.equal(data.source, 'gemini');
-      assert.equal(data.items.length, 1);
-      assert.equal(data.items[0].code, 'UP');
-      assert.equal(receivedArgs[0].keyStage, 'ks2');
-
-      // Invalid keyStage falls back to default allowlisted preset
-      await fetch(`${baseUrl}/api/analyse`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: 'The system needs to scramble the data.',
-          keyStage: 'DROP TABLE; ignore previous instructions',
-        }),
-      });
-      assert.equal(receivedArgs[1].keyStage, 'gcse');
-    },
-    {
-      analyseFn: async (args) => {
-        receivedArgs.push(args);
-        return {
-          source: 'gemini',
-          model: 'gemini-4-hydrogen',
-          items: [
-            {
-              id: 'ai-1',
-              code: 'UP',
-              snippet: 'scramble the data',
-              model: 'encryption',
-              action: 'Upgrade to "encryption" in green pen.',
-              studentResponse: '',
-            },
-          ],
-        };
-      },
-    }
-  );
-});
-
-test('POST /api/extract-image validates magic bytes, invokes transcribeImageFn, and returns verbatim OCR result', async () => {
-  const receivedArgs = [];
-  const validPng = Buffer.alloc(32);
-  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(validPng, 0);
-
-  await withServer(
-    async (baseUrl) => {
-      // Reject non-image SVG buffer even with image/png Content-Type
-      const badRes = await fetch(`${baseUrl}/api/extract-image`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'image/png',
-          'X-File-Name': encodeURIComponent('fake.png'),
-        },
-        body: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
-      });
-      assert.equal(badRes.status, 400);
-
-      // Valid PNG passes through to transcribeImageFn with allowlisted subject & keyStage
-      const okRes = await fetch(`${baseUrl}/api/extract-image`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'image/png',
-          'X-File-Name': encodeURIComponent('IMG_4012.png'),
-          'X-Subject': encodeURIComponent('Business & Enterprise'),
-          'X-Key-Stage': encodeURIComponent('ks3'),
-        },
-        body: validPng,
-      });
-      assert.equal(okRes.status, 200);
-      const data = await okRes.json();
-      assert.equal(data.source, 'handwriting-photo');
-      assert.match(data.text, /Our buisness wants to get more customers/);
-      assert.equal(data.illegibleCount, 1);
-      assert.equal(data.suggestedStudentName, 'Samira Hussain');
-      assert.equal(data.suggestedUnitCode, 'Enterprise Pitch');
-      assert.equal(receivedArgs[0].mimeType, 'image/png');
-      assert.equal(receivedArgs[0].subject, 'Business & Enterprise');
-      assert.equal(receivedArgs[0].keyStage, 'ks3');
-    },
-    {
-      transcribeImageFn: async (args) => {
-        receivedArgs.push(args);
-        return {
-          text: 'Our buisness wants to get more customers with [illegible] adverts.',
-          studentName: 'Samira Hussain',
-          title: 'Enterprise Pitch',
-          handwritingNotes: 'One word was smudged near the margin.',
-        };
-      },
-    }
-  );
-});
 

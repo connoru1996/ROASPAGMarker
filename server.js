@@ -1,18 +1,13 @@
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { SUBJECT_LIST } from './public/shared/wordBanks.js';
-import { DEFAULT_KEY_STAGE, isValidKeyStage } from './public/shared/keyStages.js';
 import { extractTextFromDocxBuffer, parseMetadataFromFilename, MAX_DOCX_BYTES } from './lib/docxExtractor.js';
 import { extractTextFromPdfBuffer, MAX_PDF_BYTES } from './lib/pdfExtractor.js';
-import { validateImageBuffer, normalizeOcrResult, MAX_IMAGE_BYTES } from './lib/imageExtractor.js';
-import { analyseDraftWithGemini, transcribeHandwritingWithGemini } from './lib/gemini.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const INDEX_HTML_PATH = path.join(__dirname, 'index.html');
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const MAX_ANALYSE_CHARS = 30000;
 
 function decodeFileNameHeader(headerValue) {
   if (typeof headerValue !== 'string' || !headerValue) return '';
@@ -23,9 +18,7 @@ function decodeFileNameHeader(headerValue) {
   }
 }
 
-export function createApp(options = {}) {
-  const analyseFn = options.analyseFn || analyseDraftWithGemini;
-  const transcribeImageFn = options.transcribeImageFn || transcribeHandwritingWithGemini;
+export function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
@@ -88,68 +81,6 @@ export function createApp(options = {}) {
       }
     }
   );
-
-  // Read-only handwritten exercise book photo OCR endpoint (processes strictly in memory)
-  app.post(
-    '/api/extract-image',
-    express.raw({ limit: MAX_IMAGE_BYTES, type: '*/*' }),
-    async (req, res, next) => {
-      try {
-        const { mimeType } = validateImageBuffer(req.body);
-        const rawFilename = decodeFileNameHeader(req.headers['x-file-name']);
-        const rawSubject = decodeFileNameHeader(req.headers['x-subject']);
-        const rawKeyStage = decodeFileNameHeader(req.headers['x-key-stage']);
-
-        const safeSubject = SUBJECT_LIST.includes(rawSubject) ? rawSubject : 'General Coursework';
-        const safeKeyStage = isValidKeyStage(rawKeyStage) ? rawKeyStage : DEFAULT_KEY_STAGE;
-        const filenameMeta = parseMetadataFromFilename(rawFilename);
-
-        const ocrRaw = await transcribeImageFn({
-          buffer: req.body,
-          mimeType,
-          subject: safeSubject,
-          keyStage: safeKeyStage,
-        });
-
-        const normalized = normalizeOcrResult(ocrRaw, filenameMeta);
-        res.json(normalized);
-      } catch (err) {
-        next(err);
-      }
-    }
-  );
-
-  // Server-side Gemini SPaG & Tier 3 analysis endpoint
-  app.post('/api/analyse', express.json({ limit: '100kb' }), async (req, res, next) => {
-    try {
-      const { text, subject, unitCode, keyStage } = req.body || {};
-
-      if (typeof text !== 'string' || !text.trim()) {
-        return res.status(400).json({ error: 'Please paste or import student work first.' });
-      }
-
-      if (text.length > MAX_ANALYSE_CHARS) {
-        return res.status(400).json({
-          error: `Draft exceeds the maximum length of ${MAX_ANALYSE_CHARS.toLocaleString()} characters.`,
-        });
-      }
-
-      const safeSubject = SUBJECT_LIST.includes(subject) ? subject : 'General Coursework';
-      const safeUnitCode = typeof unitCode === 'string' ? unitCode.trim().slice(0, 100) : '';
-      const safeKeyStage = isValidKeyStage(keyStage) ? keyStage : DEFAULT_KEY_STAGE;
-
-      const result = await analyseFn({
-        text: text.trim(),
-        subject: safeSubject,
-        unitCode: safeUnitCode,
-        keyStage: safeKeyStage,
-      });
-
-      res.json(result);
-    } catch (err) {
-      next(err);
-    }
-  });
 
   app.get(['/', '/index.html', '/Index.html'], (_req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');

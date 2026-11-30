@@ -16,7 +16,6 @@ import {
 import {
   MAX_BATCH_FILES,
   isSupportedDraftFilename,
-  isImageDraftFilename,
   getDraftFileExtension,
   parseClientFilenameMeta,
   createBatchQueue,
@@ -106,9 +105,6 @@ let rosterStatusFilter = 'all';
 let commentFilterCode = 'all';
 let lastStarterSlide = null;
 let lastDeletedTarget = null;
-let activeScannedPhoto = null; // { url, fileName, wordCount, illegibleCount, handwritingNotes } (browser memory only)
-const sessionPhotosByRosterId = new Map(); // rosterId -> photoMeta (browser memory only, never persisted)
-const photoViewerState = { rotation: 0, zoom: 1 };
 let autoMarkDraftTimer = null;
 let autoMarkedCurrentDraft = false;
 
@@ -643,153 +639,6 @@ function setImportedFileBanner(filename, wordCount) {
   }
 }
 
-function setPhotoScanBusy(busy, label = 'Scan Book Photo') {
-  const btn = document.getElementById('btn-scan-handwritten-photo');
-  const spinner = document.getElementById('btn-photo-scan-spinner');
-  const labelEl = document.getElementById('btn-scan-photo-label');
-  if (btn) btn.disabled = Boolean(busy);
-  if (spinner) spinner.classList.toggle('hidden', !busy);
-  if (labelEl) labelEl.textContent = label;
-}
-
-function isUrlReferencedBySessionMap(url) {
-  if (!url) return false;
-  for (const meta of sessionPhotosByRosterId.values()) {
-    if (meta?.url === url) return true;
-  }
-  return false;
-}
-
-function revokeUnreferencedPhotoUrl(url) {
-  if (!url || isUrlReferencedBySessionMap(url)) return;
-  try {
-    URL.revokeObjectURL(url);
-  } catch {
-    // Ignore revoke errors
-  }
-}
-
-function renderScannedPhotoBar() {
-  const bar = document.getElementById('scanned-photo-preview-bar');
-  const thumb = document.getElementById('scanned-photo-thumb');
-  const metaEl = document.getElementById('scanned-photo-meta');
-  const noteEl = document.getElementById('scanned-photo-note');
-  if (!bar) return;
-
-  if (!activeScannedPhoto || !activeScannedPhoto.url) {
-    bar.classList.add('hidden');
-    if (thumb) thumb.removeAttribute('src');
-    return;
-  }
-
-  bar.classList.remove('hidden');
-  if (thumb) thumb.src = activeScannedPhoto.url;
-  if (metaEl) {
-    const wordsLabel = activeScannedPhoto.wordCount ? ` · ${activeScannedPhoto.wordCount} words` : '';
-    const illegibleLabel =
-      activeScannedPhoto.illegibleCount > 0
-        ? ` · ${activeScannedPhoto.illegibleCount} [illegible]`
-        : '';
-    metaEl.textContent = `${activeScannedPhoto.fileName || 'Exercise book photo'}${wordsLabel}${illegibleLabel}`;
-  }
-  if (noteEl) {
-    if (activeScannedPhoto.handwritingNotes) {
-      noteEl.textContent = activeScannedPhoto.handwritingNotes;
-      noteEl.className = 'text-[11px] text-amber-800 truncate';
-    } else if (activeScannedPhoto.illegibleCount > 0) {
-      noteEl.textContent = 'Check [illegible] words against the original photo using Inspect Photo.';
-      noteEl.className = 'text-[11px] text-amber-800 truncate';
-    } else {
-      noteEl.textContent = 'Verbatim transcript loaded below — click Inspect Photo to check handwriting.';
-      noteEl.className = 'text-[11px] text-slate-600 truncate';
-    }
-  }
-}
-
-function setActiveScannedPhoto(photoMeta) {
-  const prevUrl = activeScannedPhoto?.url;
-  activeScannedPhoto = photoMeta || null;
-  if (prevUrl && prevUrl !== activeScannedPhoto?.url) {
-    revokeUnreferencedPhotoUrl(prevUrl);
-  }
-  renderScannedPhotoBar();
-}
-
-function clearActiveScannedPhoto(removeFromActiveRoster = false) {
-  const prevUrl = activeScannedPhoto?.url;
-  if (removeFromActiveRoster && activeStudentId) {
-    sessionPhotosByRosterId.delete(activeStudentId);
-  }
-  activeScannedPhoto = null;
-  if (prevUrl) revokeUnreferencedPhotoUrl(prevUrl);
-  closePhotoViewerModal();
-  renderScannedPhotoBar();
-}
-
-function applyPhotoViewerTransform() {
-  const img = document.getElementById('photo-viewer-img');
-  const canvas = document.getElementById('photo-viewer-canvas');
-  const zoomBtn = document.getElementById('btn-photo-zoom-toggle');
-  if (img) {
-    const isSideways = photoViewerState.rotation % 180 !== 0;
-    img.style.maxHeight = isSideways ? '52vh' : '68vh';
-    img.style.transform = `rotate(${photoViewerState.rotation}deg) scale(${photoViewerState.zoom})`;
-  }
-  if (canvas) {
-    canvas.classList.toggle('items-start', photoViewerState.zoom > 1);
-    canvas.classList.toggle('items-center', photoViewerState.zoom === 1);
-  }
-  if (zoomBtn) {
-    const nextZoom = photoViewerState.zoom === 1 ? '1.5×' : photoViewerState.zoom === 1.5 ? '2×' : '1×';
-    zoomBtn.textContent = `Zoom ${nextZoom}`;
-  }
-}
-
-function openPhotoViewerModal() {
-  if (!activeScannedPhoto?.url) return;
-  const modal = document.getElementById('photo-viewer-modal');
-  const img = document.getElementById('photo-viewer-img');
-  const titleEl = document.getElementById('photo-viewer-title');
-  const noteBar = document.getElementById('photo-viewer-note-bar');
-  if (!modal || !img) return;
-
-  photoViewerState.rotation = 0;
-  photoViewerState.zoom = 1;
-  img.src = activeScannedPhoto.url;
-  if (titleEl) {
-    const who = appState.studentName ? `${appState.studentName} — ` : '';
-    titleEl.textContent = `${who}${activeScannedPhoto.fileName || 'Original Exercise Book Photo'}`;
-  }
-  if (noteBar) {
-    const notes = [];
-    if (activeScannedPhoto.illegibleCount > 0) {
-      notes.push(
-        `${activeScannedPhoto.illegibleCount} word${activeScannedPhoto.illegibleCount === 1 ? '' : 's'} marked [illegible] in the transcript.`
-      );
-    }
-    if (activeScannedPhoto.handwritingNotes) {
-      notes.push(activeScannedPhoto.handwritingNotes);
-    }
-    if (notes.length > 0) {
-      noteBar.textContent = notes.join(' ');
-      noteBar.classList.remove('hidden');
-    } else {
-      noteBar.textContent = '';
-      noteBar.classList.add('hidden');
-    }
-  }
-  applyPhotoViewerTransform();
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
-}
-
-function closePhotoViewerModal() {
-  const modal = document.getElementById('photo-viewer-modal');
-  if (!modal) return;
-  modal.classList.add('hidden');
-  modal.classList.remove('flex');
-}
-
 function invalidateCachedImage() {
   lastGeneratedImageDataUrl = null;
   lastGeneratedImageBlob = null;
@@ -863,8 +712,6 @@ function loadLearnerIntoStudio(studentId, notify = true) {
   autoMarkedCurrentDraft = appState.items.length > 0;
   setAnalysisError('');
   setImportedFileBanner('');
-  const savedPhoto = sessionPhotosByRosterId.get(record.id) || null;
-  setActiveScannedPhoto(savedPhoto);
   invalidateCachedImage();
   hydrateTeacherInputs();
   renderAll();
@@ -901,9 +748,6 @@ function saveCurrentToRoster(notify = true) {
   classRoster = roster;
   activeStudentId = savedRecord.id;
   appState.classGroupId = savedRecord.classGroupId;
-  if (activeScannedPhoto?.url) {
-    sessionPhotosByRosterId.set(savedRecord.id, activeScannedPhoto);
-  }
   if (activeQueueIndex >= 0 && markingQueue[activeQueueIndex]) {
     markingQueue[activeQueueIndex] = {
       ...markingQueue[activeQueueIndex],
@@ -1181,7 +1025,6 @@ function startNewStudentDraft() {
   invalidateCachedImage();
   setAnalysisError('');
   setImportedFileBanner('');
-  clearActiveScannedPhoto(false);
   autoMarkedCurrentDraft = false;
   clearTimeout(autoMarkDraftTimer);
   closeHighlightPopover();
@@ -1208,7 +1051,6 @@ function clearAll() {
   invalidateCachedImage();
   setAnalysisError('');
   setImportedFileBanner('');
-  clearActiveScannedPhoto(false);
   autoMarkedCurrentDraft = false;
   clearTimeout(autoMarkDraftTimer);
   closeHighlightPopover();
@@ -1294,62 +1136,6 @@ function scheduleAutoMarkIfNeeded(immediate = false) {
   }
 }
 
-async function runDeepAiScan() {
-  const text = document.getElementById('input-student-text').value;
-  if (!text.trim()) {
-    showToast('Please paste or import student work first!');
-    return;
-  }
-
-  const aiBtn = document.getElementById('btn-ai-analyse');
-  const aiLabel = document.getElementById('btn-ai-analyse-label');
-  const aiSpinner = document.getElementById('btn-ai-spinner');
-
-  setAnalysisError('');
-  aiBtn.disabled = true;
-  aiSpinner.classList.remove('hidden');
-  aiLabel.textContent = 'Analysing...';
-
-  try {
-    const response = await fetch('/api/analyse', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text,
-        subject: appState.subject,
-        unitCode: appState.unitCode,
-        keyStage: appState.keyStage,
-      }),
-    });
-
-    const data = await parseApiJsonResponse(response, 'AI Scan failed.');
-
-    if (!Array.isArray(data.items)) {
-      throw new Error('AI Scan returned an unexpected response. Click "Run Quick Scan Instead" below.');
-    }
-
-    if (data.items.length === 0) {
-      showToast('AI Scan completed — no SPaG or Tier 3 issues detected.');
-      return;
-    }
-
-    appState.rawText = text;
-    appState.items = data.items;
-    appState.analysisSource = 'ai';
-    autoMarkedCurrentDraft = true;
-    invalidateCachedImage();
-    renderAll();
-    showToast(`AI Scan found ${data.items.length} tailored SPaG & Tier 3 targets!`);
-  } catch (err) {
-    setAnalysisError(err.message || 'AI Scan failed. Try Quick Scan instead.');
-  } finally {
-    aiBtn.disabled = false;
-    aiSpinner.classList.add('hidden');
-    aiLabel.textContent = 'Deep AI Scan';
-  }
-}
-
 // =========================================================================
 // READ-ONLY SINGLE & BATCH FILE IMPORT (.DOCX / .PDF / .TXT)
 // =========================================================================
@@ -1372,81 +1158,12 @@ function setBatchProgressUi({ visible, current = 0, total = 0, label = '' }) {
   }
 }
 
-const DEFAULT_DROPZONE_TEXT = 'Drop .docx, .pdf, .txt, or handwritten book photos';
-
-/**
- * Downscales large phone camera photos (>2000px longest side or >1.5MB) in browser memory
- * so school Wi-Fi uploads stay fast while keeping handwriting razor-sharp.
- */
-async function prepareImageForUpload(file) {
-  const MAX_DIM = 2000;
-  const RESIZE_THRESHOLD_BYTES = 1.5 * 1024 * 1024;
-
-  // Small files upload directly with zero re-encoding overhead
-  if (file.size <= RESIZE_THRESHOLD_BYTES) {
-    return {
-      buffer: await file.arrayBuffer(),
-      contentType: file.type || 'image/jpeg',
-    };
-  }
-
-  try {
-    const objectUrl = URL.createObjectURL(file);
-    try {
-      const img = await new Promise((resolve, reject) => {
-        const el = new Image();
-        el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error('Image decode failed'));
-        el.src = objectUrl;
-      });
-
-      const longest = Math.max(img.naturalWidth || 0, img.naturalHeight || 0);
-      if (longest === 0 || (longest <= MAX_DIM && file.size <= 4 * 1024 * 1024)) {
-        return {
-          buffer: await file.arrayBuffer(),
-          contentType: file.type || 'image/jpeg',
-        };
-      }
-
-      const scale = longest > MAX_DIM ? MAX_DIM / longest : 1;
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        return {
-          buffer: await file.arrayBuffer(),
-          contentType: file.type || 'image/jpeg',
-        };
-      }
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.86));
-      if (!blob) {
-        return {
-          buffer: await file.arrayBuffer(),
-          contentType: file.type || 'image/jpeg',
-        };
-      }
-      return {
-        buffer: await blob.arrayBuffer(),
-        contentType: 'image/jpeg',
-      };
-    } finally {
-      URL.revokeObjectURL(objectUrl);
-    }
-  } catch {
-    return {
-      buffer: await file.arrayBuffer(),
-      contentType: file.type || 'image/jpeg',
-    };
-  }
-}
+const DEFAULT_DROPZONE_TEXT = 'Drop .docx, .pdf, or .txt files here';
 
 async function extractSingleDraftFile(file) {
   const ext = getDraftFileExtension(file.name);
   if (!ext) {
-    throw new Error('Unsupported file type (use .docx, .pdf, .txt, or JPG/PNG/WebP photos).');
+    throw new Error('Unsupported file type (use .docx, .pdf, or .txt files).');
   }
 
   if (ext === '.txt') {
@@ -1458,43 +1175,6 @@ async function extractSingleDraftFile(file) {
       suggestedStudentName: meta.studentName,
       suggestedUnitCode: meta.unitCode,
       wordCount: getDraftStats(extractedText).wordCount,
-      isPhoto: false,
-    };
-  }
-
-  if (isImageDraftFilename(file.name)) {
-    const { buffer, contentType } = await prepareImageForUpload(file);
-    const currentSubject = document.getElementById('input-subject')?.value || appState.subject || '';
-    const response = await fetch('/api/extract-image', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {
-        'Content-Type': contentType,
-        'X-File-Name': encodeURIComponent(file.name),
-        'X-Subject': encodeURIComponent(currentSubject),
-        'X-Key-Stage': encodeURIComponent(appState.keyStage || DEFAULT_KEY_STAGE),
-      },
-      body: buffer,
-    });
-
-    const data = await parseApiJsonResponse(
-      response,
-      'Could not read handwriting from this photo.'
-    );
-    if (typeof data.text !== 'string' || !data.text.trim()) {
-      throw new Error('No readable student handwriting was found in this photo.');
-    }
-
-    const previewUrl = URL.createObjectURL(file);
-    return {
-      text: data.text,
-      suggestedStudentName: data.suggestedStudentName || '',
-      suggestedUnitCode: data.suggestedUnitCode || '',
-      wordCount: data.wordCount || getDraftStats(data.text).wordCount,
-      handwritingNotes: data.handwritingNotes || '',
-      illegibleCount: Number(data.illegibleCount) || 0,
-      isPhoto: true,
-      previewUrl,
     };
   }
 
@@ -1523,7 +1203,6 @@ async function extractSingleDraftFile(file) {
     suggestedStudentName: data.suggestedStudentName || '',
     suggestedUnitCode: data.suggestedUnitCode || '',
     wordCount: data.wordCount || getDraftStats(data.text).wordCount,
-    isPhoto: false,
   };
 }
 
@@ -1535,7 +1214,7 @@ async function handleBatchFileImport(fileList) {
   const unsupportedCount = files.length - validFiles.length;
 
   if (validFiles.length === 0) {
-    showToast('Please select .docx, .pdf, .txt files, or JPG/PNG/WebP exercise book photos.');
+    showToast('Please select .docx, .pdf, or .txt files.');
     return;
   }
 
@@ -1552,14 +1231,8 @@ async function handleBatchFileImport(fileList) {
   // Single-file import: fast direct load into studio
   if (validFiles.length === 1 && unsupportedCount === 0) {
     const file = validFiles[0];
-    const isPhoto = isImageDraftFilename(file.name);
     if (dropzoneStatus) {
-      dropzoneStatus.textContent = isPhoto
-        ? `Reading handwriting from "${file.name}"...`
-        : `Reading "${file.name}" (read-only)...`;
-    }
-    if (isPhoto) {
-      setPhotoScanBusy(true, 'Reading handwriting...');
+      dropzoneStatus.textContent = `Reading "${file.name}" (read-only)...`;
     }
     try {
       const extracted = await extractSingleDraftFile(file);
@@ -1572,59 +1245,35 @@ async function handleBatchFileImport(fileList) {
       }
 
       hydrateTeacherInputs();
-      if (extracted.isPhoto) {
-        setImportedFileBanner('');
-        setActiveScannedPhoto({
-          url: extracted.previewUrl,
-          fileName: file.name,
-          wordCount: extracted.wordCount,
-          illegibleCount: extracted.illegibleCount || 0,
-          handwritingNotes: extracted.handwritingNotes || '',
-        });
-      } else {
-        clearActiveScannedPhoto(false);
-        setImportedFileBanner(file.name, extracted.wordCount);
-      }
+      setImportedFileBanner(file.name, extracted.wordCount);
 
       appState.items = analyseDraftLocally(extracted.text, appState.subject, appState.keyStage);
       appState.analysisSource = 'rule';
+      autoMarkedCurrentDraft = true;
       invalidateCachedImage();
       renderAll();
 
-      if (extracted.isPhoto) {
-        const illegibleNote =
-          extracted.illegibleCount > 0 ? ` · ${extracted.illegibleCount} [illegible] to check` : '';
-        showToast(
-          `Scanned handwriting (${extracted.wordCount} words${illegibleNote}) & ran Quick Scan!`
-        );
-      } else {
-        showToast(`Imported "${file.name}" (${extracted.wordCount} words) & ran Quick Scan!`);
-      }
+      showToast(`Imported "${file.name}" (${extracted.wordCount} words) & marked SPaG!`);
     } catch (err) {
       setAnalysisError(err.message || 'Unable to read uploaded file.');
       showToast(err.message || 'Unable to read uploaded file.');
     } finally {
-      if (isPhoto) setPhotoScanBusy(false, 'Scan Book Photo');
       if (dropzoneStatus) {
         dropzoneStatus.textContent = DEFAULT_DROPZONE_TEXT;
       }
       const draftInput = document.getElementById('input-draft-file');
       if (draftInput) draftInput.value = '';
-      const photoInput = document.getElementById('input-handwritten-photo');
-      if (photoInput) photoInput.value = '';
     }
     return;
   }
 
-  // Multi-file Batch Upload & Auto-Scan into Marking Queue (supports mixed docs + exercise book photos!)
+  // Multi-file Batch Upload & Auto-Scan into Marking Queue
   if (activeStudentId && appState.studentName) {
     saveCurrentToRoster(false);
   }
 
-  const hasPhotos = validFiles.some((f) => isImageDraftFilename(f.name));
-  if (hasPhotos) setPhotoScanBusy(true, 'Scanning photos...');
   if (dropzoneStatus) {
-    dropzoneStatus.textContent = `Batch scanning ${validFiles.length} items...`;
+    dropzoneStatus.textContent = `Batch scanning ${validFiles.length} files...`;
   }
   setBatchProgressUi({
     visible: true,
@@ -1640,14 +1289,11 @@ async function handleBatchFileImport(fileList) {
   try {
     for (let i = 0; i < validFiles.length; i++) {
       const file = validFiles[i];
-      const fileIsPhoto = isImageDraftFilename(file.name);
       setBatchProgressUi({
         visible: true,
         current: i + 1,
         total: validFiles.length,
-        label: fileIsPhoto
-          ? `Reading handwriting: ${file.name}...`
-          : `Scanning ${file.name}...`,
+        label: `Scanning ${file.name}...`,
       });
 
       try {
@@ -1678,16 +1324,6 @@ async function handleBatchFileImport(fileList) {
           status: 'Marked',
         });
         classRoster = roster;
-
-        if (extracted.isPhoto && extracted.previewUrl) {
-          sessionPhotosByRosterId.set(savedRecord.id, {
-            url: extracted.previewUrl,
-            fileName: file.name,
-            wordCount: extracted.wordCount,
-            illegibleCount: extracted.illegibleCount || 0,
-            handwritingNotes: extracted.handwritingNotes || '',
-          });
-        }
 
         const actionTargets = items.filter((it) => !getStyleForCode(it.code).isPositive).length;
         queueEntries.push({
@@ -1744,15 +1380,12 @@ async function handleBatchFileImport(fileList) {
       showToast('None of the selected files could be imported.');
     }
   } finally {
-    if (hasPhotos) setPhotoScanBusy(false, 'Scan Book Photo');
     setBatchProgressUi({ visible: false });
     if (dropzoneStatus) {
       dropzoneStatus.textContent = DEFAULT_DROPZONE_TEXT;
     }
     const draftInput = document.getElementById('input-draft-file');
     if (draftInput) draftInput.value = '';
-    const photoInput = document.getElementById('input-handwritten-photo');
-    if (photoInput) photoInput.value = '';
   }
 }
 
@@ -2150,8 +1783,8 @@ function buildAnnotatedHtml(rawText, items, { forStudentView = false } = {}) {
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left max-w-xl mx-auto pt-1">
           <div class="p-3 rounded-xl bg-white border border-slate-200">
-            <span class="text-xs font-bold text-blue-700">1. Add files or book photos</span>
-            <p class="text-xs text-slate-600 mt-0.5">Paste text, drop Word/PDF/TXT files, or scan handwritten exercise books.</p>
+            <span class="text-xs font-bold text-blue-700">1. Paste or drop files</span>
+            <p class="text-xs text-slate-600 mt-0.5">Paste student writing or drop Word, PDF, or TXT files — works offline right away.</p>
           </div>
           <div class="p-3 rounded-xl bg-white border border-slate-200">
             <span class="text-xs font-bold text-blue-700">2. Scan or highlight</span>
@@ -2165,11 +1798,7 @@ function buildAnnotatedHtml(rawText, items, { forStudentView = false } = {}) {
         <div class="pt-1 flex flex-wrap items-center justify-center gap-2">
           <button type="button" data-trigger-file-browse="true"
             class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors">
-            Choose Files / Photos
-          </button>
-          <button type="button" data-trigger-photo-scan="true"
-            class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors">
-            Scan Handwritten Book Photo
+            Choose Word / PDF / TXT Files
           </button>
         </div>
       </div>
@@ -2312,11 +1941,8 @@ function renderAll() {
   if (sourceBadge) {
     if (appState.items.length === 0) {
       sourceBadge.classList.add('hidden');
-    } else if (appState.analysisSource === 'ai') {
-      sourceBadge.textContent = '· AI Scan';
-      sourceBadge.className = 'font-semibold text-indigo-700';
     } else {
-      sourceBadge.textContent = '· Quick Scan';
+      sourceBadge.textContent = '· SPaG Scan';
       sourceBadge.className = 'font-semibold text-slate-600';
     }
   }
@@ -3615,49 +3241,16 @@ function wireEvents() {
 
   // Clear & Analysis
   document.getElementById('btn-clear-all')?.addEventListener('click', clearAll);
-  document.getElementById('btn-ai-analyse')?.addEventListener('click', runDeepAiScan);
   document.getElementById('btn-local-analyse')?.addEventListener('click', () => autoAnalyseText(true));
   document.getElementById('btn-card-quick-scan')?.addEventListener('click', () => autoAnalyseText(true));
-  document.getElementById('btn-fallback-local-scan')?.addEventListener('click', () => autoAnalyseText(true));
   document.getElementById('btn-dismiss-import')?.addEventListener('click', () => setImportedFileBanner(''));
 
-  // Read-only single & batch .docx / .pdf / .txt / exercise book photo import
+  // Read-only single & batch .docx / .pdf / .txt import
   const fileInput = document.getElementById('input-draft-file');
   const dropzone = document.getElementById('draft-dropzone');
-  const photoInput = document.getElementById('input-handwritten-photo');
-  const btnScanPhoto = document.getElementById('btn-scan-handwritten-photo');
 
   fileInput?.addEventListener('change', (e) => {
     if (e.target.files?.length) handleBatchFileImport(e.target.files);
-  });
-  btnScanPhoto?.addEventListener('click', () => {
-    photoInput?.click();
-  });
-  photoInput?.addEventListener('change', (e) => {
-    if (e.target.files?.length) handleBatchFileImport(e.target.files);
-  });
-
-  // In-memory scanned exercise book photo preview & viewer modal controls
-  document.getElementById('btn-photo-thumb-open')?.addEventListener('click', openPhotoViewerModal);
-  document.getElementById('btn-inspect-scanned-photo')?.addEventListener('click', openPhotoViewerModal);
-  document.getElementById('btn-remove-scanned-photo')?.addEventListener('click', () => {
-    clearActiveScannedPhoto(true);
-  });
-  document.getElementById('btn-close-photo-modal')?.addEventListener('click', closePhotoViewerModal);
-  document.getElementById('photo-viewer-modal')?.addEventListener('click', (e) => {
-    if (e.target === e.currentTarget) closePhotoViewerModal();
-  });
-  document.getElementById('btn-photo-rotate-left')?.addEventListener('click', () => {
-    photoViewerState.rotation = (photoViewerState.rotation - 90 + 360) % 360;
-    applyPhotoViewerTransform();
-  });
-  document.getElementById('btn-photo-rotate-right')?.addEventListener('click', () => {
-    photoViewerState.rotation = (photoViewerState.rotation + 90) % 360;
-    applyPhotoViewerTransform();
-  });
-  document.getElementById('btn-photo-zoom-toggle')?.addEventListener('click', () => {
-    photoViewerState.zoom = photoViewerState.zoom === 1 ? 1.5 : photoViewerState.zoom === 1.5 ? 2 : 1;
-    applyPhotoViewerTransform();
   });
 
   if (dropzone) {
@@ -3704,18 +3297,12 @@ function wireEvents() {
   document.getElementById('feedback-table-body')?.addEventListener('click', handleRemoveClick);
   document.getElementById('card-image-actions-list')?.addEventListener('click', handleRemoveClick);
 
-  // Empty-state quick browse & handwritten photo scan triggers inside document canvas
+  // Empty-state quick browse trigger inside document canvas
   document.getElementById('annotated-text-container')?.addEventListener('click', (e) => {
     const browseTrigger = e.target.closest('[data-trigger-file-browse]');
     if (browseTrigger) {
       switchStudioTab('draft');
       document.getElementById('input-draft-file')?.click();
-      return;
-    }
-    const photoTrigger = e.target.closest('[data-trigger-photo-scan]');
-    if (photoTrigger) {
-      switchStudioTab('draft');
-      document.getElementById('input-handwritten-photo')?.click();
     }
   });
 
@@ -4033,7 +3620,6 @@ function wireEvents() {
       closeSlideProjectModal();
       closeQuickSetupModal();
       closeAuthModal();
-      closePhotoViewerModal();
       toggleAccountMenu(false);
       return;
     }

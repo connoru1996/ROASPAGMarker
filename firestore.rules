@@ -1,0 +1,258 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Global Hardened Primitives ===
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidKeyStage(ks) {
+      return ks is string && ks.size() <= 20 && ks in ['ks2', 'ks3', 'gcse', 'alevel', 'btec'];
+    }
+
+    function isValidRosterStatus(st) {
+      return st is string && st.size() <= 20 && st in ['Draft', 'Marked', 'Sent', 'DIRT Complete'];
+    }
+
+    function isBoundedMapList(listVal, maxLen) {
+      return listVal is list &&
+        listVal.size() <= maxLen &&
+        (listVal.size() == 0 || listVal[0] is map);
+    }
+
+    function hasValidParentTeacher(userId) {
+      return exists(/databases/$(database)/documents/teachers/$(userId)) &&
+        get(/databases/$(database)/documents/teachers/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function hasValidParentTeacherAfter(userId) {
+      return existsAfter(/databases/$(database)/documents/teachers/$(userId)) &&
+        getAfter(/databases/$(database)/documents/teachers/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    // === Validation Blueprints (Anti-Update-Gap) ===
+    function isValidTeacherProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'teacherName', 'email', 'defaultKeyStage', 'defaultSubject',
+          'activeClassGroupId', 'lastTaskTitle', 'tutorialDismissed', 'markingPolicy', 'commentBank',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'teacherName', 'email', 'defaultKeyStage', 'defaultSubject',
+          'activeClassGroupId', 'lastTaskTitle', 'tutorialDismissed', 'markingPolicy', 'commentBank',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.teacherName is string && data.teacherName.size() <= 80 &&
+        data.email is string && data.email.size() <= 150 &&
+        isValidKeyStage(data.defaultKeyStage) &&
+        data.defaultSubject is string && data.defaultSubject.size() <= 80 &&
+        data.activeClassGroupId is string && data.activeClassGroupId.size() <= 128 &&
+        (data.activeClassGroupId == '' || isValidId(data.activeClassGroupId)) &&
+        data.lastTaskTitle is string && data.lastTaskTitle.size() <= 120 &&
+        data.tutorialDismissed is bool &&
+        isBoundedMapList(data.markingPolicy, 20) &&
+        isBoundedMapList(data.commentBank, 60) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClassGroup(data, userId, groupId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'keyStage', 'subject',
+          'defaultTask', 'students', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'keyStage', 'subject',
+          'defaultTask', 'students', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == groupId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        isValidKeyStage(data.keyStage) &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+        data.defaultTask is string && data.defaultTask.size() <= 120 &&
+        isBoundedMapList(data.students, 60) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRosterRecord(data, userId, recordId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'studentName', 'studentEmail', 'classGroupId',
+          'keyStage', 'subject', 'unitCode', 'draftText', 'teacherNote',
+          'status', 'items', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'studentName', 'studentEmail', 'classGroupId',
+          'keyStage', 'subject', 'unitCode', 'draftText', 'teacherNote',
+          'status', 'items', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == recordId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+        data.studentEmail is string && data.studentEmail.size() <= 150 &&
+        data.classGroupId is string && data.classGroupId.size() <= 128 &&
+        (data.classGroupId == '' || isValidId(data.classGroupId)) &&
+        isValidKeyStage(data.keyStage) &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+        data.unitCode is string && data.unitCode.size() <= 120 &&
+        data.draftText is string && data.draftText.size() <= 30000 &&
+        data.teacherNote is string && data.teacherNote.size() <= 2000 &&
+        isValidRosterStatus(data.status) &&
+        isBoundedMapList(data.items, 100) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // === Collection: /teachers/{userId} ===
+    match /teachers/{userId} {
+      allow list: if false;
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidTeacherProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidTeacherProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action: Update teacher preferences / profile / tutorial state
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'teacherName', 'email', 'defaultKeyStage', 'defaultSubject',
+            'activeClassGroupId', 'lastTaskTitle', 'tutorialDismissed', 'updatedAt'
+          ]) ||
+          // Action: Update marking policy
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'markingPolicy', 'updatedAt'
+          ]) ||
+          // Action: Update comment bank
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'commentBank', 'updatedAt'
+          ]) ||
+          // Action: Full workspace sync
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'teacherName', 'email', 'defaultKeyStage', 'defaultSubject',
+            'activeClassGroupId', 'lastTaskTitle', 'tutorialDismissed', 'markingPolicy',
+            'commentBank', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // === Subcollection: /teachers/{userId}/classGroups/{groupId} ===
+      match /classGroups/{groupId} {
+        allow list: if isValidId(userId) &&
+          isOwner(userId) &&
+          resource.data.ownerId == request.auth.uid;
+        allow get: if isValidId(userId) &&
+          isValidId(groupId) &&
+          isOwner(userId) &&
+          hasValidParentTeacher(userId);
+        allow create: if isValidId(userId) &&
+          isValidId(groupId) &&
+          isOwner(userId) &&
+          isValidClassGroup(incoming(), userId, groupId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasValidParentTeacherAfter(userId);
+        allow update: if isValidId(userId) &&
+          isValidId(groupId) &&
+          isOwner(userId) &&
+          isValidClassGroup(incoming(), userId, groupId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            // Action: Update class group details or register
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'keyStage', 'subject', 'defaultTask', 'students', 'updatedAt'
+            ])
+          ) &&
+          hasValidParentTeacher(userId);
+        allow delete: if isValidId(userId) &&
+          isValidId(groupId) &&
+          isOwner(userId) &&
+          hasValidParentTeacher(userId);
+      }
+
+      // === Subcollection: /teachers/{userId}/roster/{recordId} ===
+      match /roster/{recordId} {
+        allow list: if isValidId(userId) &&
+          isOwner(userId) &&
+          resource.data.ownerId == request.auth.uid;
+        allow get: if isValidId(userId) &&
+          isValidId(recordId) &&
+          isOwner(userId) &&
+          hasValidParentTeacher(userId);
+        allow create: if isValidId(userId) &&
+          isValidId(recordId) &&
+          isOwner(userId) &&
+          isValidRosterRecord(incoming(), userId, recordId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasValidParentTeacherAfter(userId);
+        allow update: if isValidId(userId) &&
+          isValidId(recordId) &&
+          isOwner(userId) &&
+          isValidRosterRecord(incoming(), userId, recordId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            // Action: Update DIRT / marking status
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'updatedAt'
+            ]) ||
+            // Action: Update student work & SPaG feedback
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'studentName', 'studentEmail', 'classGroupId', 'keyStage',
+              'subject', 'unitCode', 'draftText', 'teacherNote',
+              'status', 'items', 'updatedAt'
+            ])
+          ) &&
+          hasValidParentTeacher(userId);
+        allow delete: if isValidId(userId) &&
+          isValidId(recordId) &&
+          isOwner(userId) &&
+          hasValidParentTeacher(userId);
+      }
+    }
+  }
+}

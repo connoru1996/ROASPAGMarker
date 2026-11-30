@@ -1,0 +1,8 @@
+{
+  "name": "SPaG & Literacy Feedback Hub",
+  "description": "JCQ-Safe coursework marking tool for delivering structured SPaG and Tier 3 vocabulary feedback without altering master student files.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

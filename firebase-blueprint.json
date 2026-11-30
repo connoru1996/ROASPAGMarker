@@ -1,0 +1,269 @@
+{
+  "entities": {
+    "TeacherProfile": {
+      "title": "TeacherProfile",
+      "description": "Authenticated teacher profile, remembered preferences, marking policy, and comment bank.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the teacher who owns this workspace."
+        },
+        "teacherName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Teacher display name / sign-off used on feedback emails."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150,
+          "description": "Teacher sign-in email (private PII restricted to owner)."
+        },
+        "defaultKeyStage": {
+          "type": "string",
+          "enum": ["ks2", "ks3", "gcse", "alevel", "btec"],
+          "maxLength": 20,
+          "description": "Remembered Key Stage preset."
+        },
+        "defaultSubject": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Remembered subject."
+        },
+        "activeClassGroupId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Last selected class group ID or empty string."
+        },
+        "lastTaskTitle": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Last used topic or assignment title."
+        },
+        "tutorialDismissed": {
+          "type": "boolean",
+          "description": "Whether the top staff Quick Start guide banner is hidden."
+        },
+        "markingPolicy": {
+          "type": "array",
+          "description": "Bounded list (max 20) of school marking policy code definitions."
+        },
+        "commentBank": {
+          "type": "array",
+          "description": "Bounded list (max 60) of reusable SPaG comment templates."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when teacher workspace was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest workspace update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "teacherName",
+        "email",
+        "defaultKeyStage",
+        "defaultSubject",
+        "activeClassGroupId",
+        "lastTaskTitle",
+        "tutorialDismissed",
+        "markingPolicy",
+        "commentBank",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClassGroup": {
+      "title": "ClassGroup",
+      "description": "A teacher's class group preset with optional quick-pick student register.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Class group identifier matching document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owning teacher."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Class name such as 8B Computing or Year 5 Oak."
+        },
+        "keyStage": {
+          "type": "string",
+          "enum": ["ks2", "ks3", "gcse", "alevel", "btec"],
+          "maxLength": 20,
+          "description": "Key Stage preset for this class."
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Subject taught to this class."
+        },
+        "defaultTask": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional default topic or assignment label."
+        },
+        "students": {
+          "type": "array",
+          "description": "Bounded list (max 60) of quick-pick register entries { name, email }."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when class group was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when class group was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "keyStage",
+        "subject",
+        "defaultTask",
+        "students",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RosterRecord": {
+      "title": "RosterRecord",
+      "description": "A marked student draft, SPaG feedback items, and DIRT progress status.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Record identifier matching document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owning teacher."
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Student name."
+        },
+        "studentEmail": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Optional student email (PII restricted to owner)."
+        },
+        "classGroupId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional associated class group ID."
+        },
+        "keyStage": {
+          "type": "string",
+          "enum": ["ks2", "ks3", "gcse", "alevel", "btec"],
+          "maxLength": 20,
+          "description": "Key Stage used to mark this work."
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Subject of the work."
+        },
+        "unitCode": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Topic, unit, or task label."
+        },
+        "draftText": {
+          "type": "string",
+          "maxLength": 30000,
+          "description": "Student draft text."
+        },
+        "teacherNote": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Overall teacher comment."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Draft", "Marked", "Sent", "DIRT Complete"],
+          "maxLength": 20,
+          "description": "Marking and DIRT completion status."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list (max 100) of SPaG feedback items."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when record was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "studentName",
+        "studentEmail",
+        "classGroupId",
+        "keyStage",
+        "subject",
+        "unitCode",
+        "draftText",
+        "teacherNote",
+        "status",
+        "items",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/teachers/{userId}": {
+      "schema": { "$ref": "#/entities/TeacherProfile" },
+      "description": "Owner-isolated teacher workspace settings, preferences, marking policy, and comment bank."
+    },
+    "/teachers/{userId}/classGroups/{groupId}": {
+      "schema": { "$ref": "#/entities/ClassGroup" },
+      "description": "Owner-isolated class group presets and student quick-pick registers."
+    },
+    "/teachers/{userId}/roster/{recordId}": {
+      "schema": { "$ref": "#/entities/RosterRecord" },
+      "description": "Owner-isolated marked student drafts, feedback targets, and DIRT statuses."
+    }
+  }
+}

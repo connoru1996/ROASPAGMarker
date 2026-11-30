@@ -3,20 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SPaG & Literacy Feedback Hub | JCQ-Safe Coursework Marking</title>
+  <title>SPaG & Literacy Feedback Hub | Fast SPaG Marking for All Teachers</title>
+  <meta name="description" content="Fast, structured SPaG and vocabulary feedback for UK teachers across KS2, KS3, GCSE, A-Level, and BTEC — without altering student master files." />
+  <meta property="og:title" content="SPaG & Literacy Feedback Hub" />
+  <meta property="og:description" content="Fast, structured SPaG and vocabulary feedback for UK teachers across KS2, KS3, GCSE, A-Level, and BTEC — without altering student master files." />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
     body {
-      font-family: 'Inter', sans-serif;
-      background-color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: #f6f8fb;
       color: #0f172a;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Custom Scrollbar */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -32,7 +39,6 @@
       background: #94a3b8;
     }
 
-    /* Print Styling for Internal Verification (IV) / Moderation Evidence */
     @media print {
       .no-print {
         display: none !important;
@@ -57,164 +63,266 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Top Navigation Bar -->
-  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-extrabold text-white shadow-sm">
-          ✓✓
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-bold text-base sm:text-lg tracking-tight leading-none">SPaG & Literacy Feedback Hub</h1>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              JCQ-Safe Mode
-            </span>
+  <!-- Clean 3-Zone Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+      <!-- Zone 1: Single-line Brand Wordmark -->
+      <a href="#top" id="brand-home-link" class="flex items-center gap-2.5 text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-lg">
+        <span class="w-8 h-8 rounded-lg bg-blue-600 text-white font-extrabold text-sm flex items-center justify-center shrink-0">✓✓</span>
+        <span class="font-bold text-base tracking-tight">SPaG Feedback Hub</span>
+      </a>
+
+      <!-- Zone 2: Clean Single-Line Navigation Links -->
+      <nav aria-label="Workspace Views" class="flex items-center gap-1 sm:gap-2 overflow-x-auto">
+        <button id="btn-teacher-mode" type="button"
+          class="px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap shrink-0 bg-blue-50 text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+          Mark Work
+        </button>
+        <button id="btn-class-mode" type="button"
+          class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 flex items-center gap-1.5">
+          <span>Class Hub</span>
+          <span id="nav-class-count" class="text-xs font-semibold text-slate-500 tabular-nums">(0)</span>
+        </button>
+        <button id="btn-student-mode" type="button"
+          class="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+          Student View
+        </button>
+      </nav>
+
+      <!-- Zone 3: Calm Utility Actions & Cloud Save / Sign-In -->
+      <div class="flex items-center gap-2 shrink-0 relative">
+        <button id="btn-toggle-tutorial" type="button" aria-expanded="true"
+          class="px-2.5 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+          ? Guide
+        </button>
+
+        <!-- Signed-out: Save / Sign In (Google Cloud Sync or OneDrive File) -->
+        <button id="btn-header-save-progress" type="button"
+          title="Sign in with Google to sync automatically, or save/load a progress file for OneDrive"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 shadow-2xs transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+          <svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+          </svg>
+          <span>Save / Sign In</span>
+        </button>
+
+        <!-- Signed-in: Compact Account & Cloud Sync Menu -->
+        <div id="auth-signed-in-wrap" class="hidden relative">
+          <button id="btn-account-menu" type="button" aria-expanded="false" aria-haspopup="menu"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-50 hover:bg-emerald-100/80 text-emerald-900 border border-emerald-200 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+            <span id="auth-avatar-initials" class="w-6 h-6 rounded-md bg-emerald-700 text-white text-[11px] font-bold flex items-center justify-center shrink-0">T</span>
+            <span id="auth-header-name" class="hidden md:inline max-w-[130px] truncate">Signed in</span>
+            <span id="auth-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Saved to cloud"></span>
+          </button>
+
+          <div id="account-popover" role="menu"
+            class="hidden absolute right-0 mt-2 w-72 bg-white rounded-2xl border border-slate-200 shadow-xl p-3.5 space-y-3 z-50">
+            <div class="pb-2.5 border-b border-slate-100">
+              <div class="flex items-center justify-between gap-2">
+                <p id="auth-menu-name" class="text-sm font-bold text-slate-900 truncate">Teacher</p>
+                <span id="auth-menu-provider" class="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md shrink-0">Google</span>
+              </div>
+              <p id="auth-menu-email" class="text-xs text-slate-500 truncate mt-0.5"></p>
+              <p id="auth-menu-sync-label" class="text-[11px] font-medium text-emerald-700 mt-1.5">Progress saved automatically to cloud</p>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <button id="btn-cloud-sync-now" type="button" role="menuitem"
+                class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors flex items-center justify-between">
+                <span>Sync progress now</span>
+                <span class="text-slate-400">&circlearrowright;</span>
+              </button>
+              <button id="btn-menu-export-backup" type="button" role="menuitem"
+                class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors">
+                Download backup file (OneDrive)
+              </button>
+              <button id="btn-sign-out" type="button" role="menuitem"
+                class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors">
+                Sign out
+              </button>
+            </div>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5 hidden sm:block">Deliver structured SPaG & Tier 3 feedback without altering master coursework files</p>
-        </div>
-      </div>
-
-      <!-- Mode Switcher & Print -->
-      <div class="flex items-center gap-2">
-        <div class="bg-slate-800 p-1 rounded-xl flex items-center border border-slate-700">
-          <button id="btn-teacher-mode" onclick="switchMode('teacher')"
-            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-blue-600 text-white shadow-sm flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-            <span>Teacher Studio</span>
-          </button>
-          <button id="btn-student-mode" onclick="switchMode('student')"
-            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white flex items-center gap-1.5">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-            <span>Student DIRT View</span>
-          </button>
         </div>
 
-        <button onclick="window.print()" title="Print or Save PDF for Internal Verification"
-          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
-          <span class="hidden md:inline">Save IV Evidence</span>
+        <button id="btn-print-iv" type="button" title="Print or Save PDF for Internal Verification"
+          class="px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+          Print / PDF
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none no-print">
-    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2.5 text-sm font-medium">
-      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-      <span id="toast-message">Action completed!</span>
+  <!-- Toast Notification with Optional Undo -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-200 pointer-events-none no-print">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-3 text-sm font-medium pointer-events-auto">
+      <span id="toast-message">Action completed</span>
+      <button id="btn-toast-undo" type="button"
+        class="hidden px-2.5 py-1 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition-colors whitespace-nowrap">
+        Undo
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- FLOATING CLICK-TO-HIGHLIGHT QUICK-TAG POPOVER                         -->
+  <!-- ===================================================================== -->
+  <div id="highlight-popover" role="dialog" aria-label="Quick Policy Tag Popover"
+    class="hidden fixed z-50 w-[360px] max-w-[calc(100vw-24px)] bg-white rounded-2xl border border-slate-300 shadow-2xl p-4 space-y-3 no-print">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <span class="block text-xs font-semibold text-blue-700">Tag selected text</span>
+        <p id="popover-snippet-display" class="text-sm font-bold text-slate-900 truncate mt-0.5">"..."</p>
+      </div>
+      <button id="popover-close-btn" type="button" aria-label="Close quick tag popover"
+        class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <div>
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <span class="block text-xs font-medium text-slate-600">Choose marking code</span>
+        <span class="text-[11px] text-slate-400">Keys 1–6</span>
+      </div>
+      <div id="popover-code-buttons" class="flex flex-wrap gap-1.5"></div>
+    </div>
+
+    <div id="popover-tier3-chips-wrap" class="hidden">
+      <span class="block text-xs font-medium text-amber-800 mb-1">Tier 3 vocabulary suggestions</span>
+      <div id="popover-tier3-chips" class="flex flex-wrap gap-1"></div>
+    </div>
+
+    <div id="popover-comment-chips-wrap" class="hidden">
+      <span class="block text-xs font-medium text-blue-800 mb-1">Saved comments</span>
+      <div id="popover-comment-chips" class="flex flex-wrap gap-1"></div>
+    </div>
+
+    <div class="space-y-2">
+      <div>
+        <label for="popover-model" class="block text-xs font-medium text-slate-600 mb-1">Teacher guidance</label>
+        <input id="popover-model" type="text"
+          class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <div>
+        <label for="popover-action" class="block text-xs font-medium text-slate-600 mb-1">Student green-pen action</label>
+        <input id="popover-action" type="text"
+          class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+    </div>
+
+    <button id="popover-add-btn" type="button"
+      class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition-colors flex items-center justify-center gap-1.5">
+      <span>Add Highlight Tag</span>
+      <span class="text-[10px] font-medium text-blue-100">(Enter)</span>
+    </button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PROJECTABLE 5-MINUTE LESSON STARTER SLIDE MODAL                       -->
+  <!-- ===================================================================== -->
+  <div id="slide-project-modal" role="dialog" aria-label="5-Minute Lesson Starter Slide"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-sm p-6 no-print">
+    <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 text-white rounded-3xl border border-slate-700 shadow-2xl max-w-5xl w-full p-8 sm:p-10 space-y-6">
+      <div class="flex items-start justify-between gap-4 border-b border-white/15 pb-5">
+        <div>
+          <p class="text-xs font-semibold text-emerald-300 mb-2">5-Minute Green-Pen Starter</p>
+          <h2 id="proj-slide-title" class="text-2xl sm:text-3xl font-bold tracking-tight"></h2>
+          <p id="proj-slide-subtitle" class="text-sm sm:text-base text-slate-300 mt-1"></p>
+        </div>
+        <button id="btn-close-slide-modal" type="button" aria-label="Close projected starter slide"
+          class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0">
+          Close (Esc)
+        </button>
+      </div>
+
+      <div id="proj-slide-tasks" class="space-y-4"></div>
+
+      <div id="proj-slide-spotlight" class="hidden p-5 rounded-2xl bg-emerald-500/15 border border-emerald-400/30"></div>
     </div>
   </div>
 
   <!-- ===================================================================== -->
   <!-- EMAIL DISPATCH & IMAGE PREVIEW MODAL                                  -->
   <!-- ===================================================================== -->
-  <div id="email-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 no-print" onclick="if(event.target === this) closeEmailModal()">
+  <div id="email-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 no-print">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden">
-      
-      <!-- Modal Header -->
-      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b border-slate-800">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-          </div>
-          <div>
-            <h3 class="font-bold text-base sm:text-lg leading-tight">Send Highlighted Work Image to Student</h3>
-            <p class="text-xs text-slate-400">Copy the PNG image to paste straight into Outlook (Ctrl+V) or download & attach</p>
-          </div>
+      <div class="bg-white px-6 py-4 flex items-center justify-between border-b border-slate-200">
+        <div>
+          <h3 class="font-bold text-base sm:text-lg text-slate-900 leading-tight">Send Feedback Image to Student</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Copy the PNG to paste straight into Outlook or Teams (Ctrl+V), or download to attach.</p>
         </div>
-        <button onclick="closeEmailModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors" aria-label="Close modal">
+        <button id="btn-close-email-modal" type="button" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors" aria-label="Close modal">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
         </button>
       </div>
 
-      <!-- Primary Image & Email Action Bar -->
       <div class="p-4 sm:p-5 bg-slate-50 border-b border-slate-200 space-y-3">
-        <!-- Step 1: Copy or Download Image -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <button onclick="copyFeedbackImageToClipboard()"
-            class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-2">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
-            <span>1. Copy Highlighted Image (Ctrl+V in Email)</span>
+          <button id="btn-copy-modal-image" type="button"
+            class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors flex items-center justify-center gap-2 whitespace-nowrap">
+            <span>1. Copy Image (Ctrl+V in Email)</span>
           </button>
 
-          <button onclick="downloadFeedbackImage()"
-            class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-2">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+          <button id="btn-download-modal-image" type="button"
+            class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors flex items-center justify-center gap-2 whitespace-nowrap">
             <span>Download PNG Image</span>
           </button>
         </div>
 
-        <!-- Step 2: Launch Pre-Addressed Email -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <a id="link-outlook-web" href="#" target="_blank" rel="noopener noreferrer"
-            class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 text-center">
-            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-            <span>2. Open Outlook Web</span>
+            class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition-colors flex items-center justify-center whitespace-nowrap">
+            2. Open Outlook Web
           </a>
-
           <a id="link-gmail-web" href="#" target="_blank" rel="noopener noreferrer"
-            class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 text-center">
-            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-            <span>2. Open Gmail Web</span>
+            class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold text-xs transition-colors flex items-center justify-center whitespace-nowrap">
+            2. Open Gmail Web
           </a>
-
           <a id="link-mailto-native" href="#" target="_blank" rel="noopener noreferrer"
-            class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 text-center">
-            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
-            <span>2. Default Mail App</span>
+            class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold text-xs transition-colors flex items-center justify-center whitespace-nowrap">
+            2. Default Mail App
           </a>
         </div>
       </div>
 
-      <!-- Scrollable Image & Email Details Preview -->
       <div class="p-5 overflow-y-auto space-y-4 flex-1 bg-white">
-        <!-- Recipient & Subject Strip -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
           <div class="flex items-center justify-between gap-2">
-            <div class="truncate"><span class="font-bold text-slate-500">To:</span> <span id="modal-email-to" class="font-semibold text-slate-900">student@school.org.uk</span></div>
-            <button onclick="copyField('modal-email-to', 'Student email copied!')" class="text-blue-600 hover:text-blue-800 font-bold shrink-0">Copy</button>
+            <div class="truncate"><span class="font-semibold text-slate-500">To:</span> <span id="modal-email-to" class="font-medium text-slate-900">student@school.org.uk</span></div>
+            <button id="btn-copy-email-to" type="button" class="text-blue-600 hover:text-blue-800 font-semibold shrink-0">Copy</button>
           </div>
           <div class="flex items-center justify-between gap-2">
-            <div class="truncate"><span class="font-bold text-slate-500">Subject:</span> <span id="modal-email-subject" class="font-semibold text-slate-900">SPaG Feedback</span></div>
-            <button onclick="copyField('modal-email-subject', 'Subject copied!')" class="text-blue-600 hover:text-blue-800 font-bold shrink-0">Copy</button>
+            <div class="truncate"><span class="font-semibold text-slate-500">Subject:</span> <span id="modal-email-subject" class="font-medium text-slate-900">SPaG Feedback</span></div>
+            <button id="btn-copy-email-subject" type="button" class="text-blue-600 hover:text-blue-800 font-semibold shrink-0">Copy</button>
           </div>
         </div>
 
-        <!-- Live Rendered PNG Image Preview -->
         <div>
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              Generated Student Feedback Image Preview (PNG)
-            </span>
-            <span class="text-[11px] text-slate-500">Tip: You can also right-click the image below &rarr; <strong>Copy image</strong></span>
+            <span class="text-xs font-semibold text-slate-700">Preview of student PNG image</span>
+            <span class="text-xs text-slate-500">Tip: You can also right-click the image &rarr; Copy image</span>
           </div>
 
           <div id="modal-image-loading" class="py-10 text-center text-sm text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">
-            Rendering crisp highlighted feedback image...
+            Creating feedback image...
           </div>
 
-          <div id="modal-image-wrapper" class="hidden rounded-xl border-2 border-slate-200 bg-slate-100 p-2 overflow-hidden shadow-inner">
-            <img id="modal-generated-img" src="" alt="Highlighted Student SPaG Feedback" class="w-full h-auto rounded-lg shadow-sm block mx-auto" />
+          <div id="modal-image-wrapper" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-2 overflow-hidden">
+            <img id="modal-generated-img" src="" alt="Highlighted Student SPaG Feedback" class="w-full h-auto rounded-lg block mx-auto" />
           </div>
         </div>
 
-        <!-- Cover Note Preview -->
         <details class="group rounded-xl border border-slate-200 bg-slate-50/70">
-          <summary class="px-3.5 py-2.5 text-xs font-bold text-slate-700 cursor-pointer flex items-center justify-between select-none">
-            <span>View Email Cover Note & Interactive Link</span>
-            <button type="button" onclick="event.stopPropagation(); copyField('modal-email-body', 'Email cover note copied!')" class="text-blue-600 hover:text-blue-800 font-bold">Copy Cover Note</button>
+          <summary class="px-3.5 py-2.5 text-xs font-semibold text-slate-700 cursor-pointer flex items-center justify-between select-none">
+            <span>View email cover note &amp; interactive student link</span>
+            <button id="btn-copy-email-body" type="button" class="text-blue-600 hover:text-blue-800 font-semibold">Copy Cover Note</button>
           </summary>
           <pre id="modal-email-body" class="px-3.5 pb-3 pt-1 whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-700 select-all"></pre>
         </details>
       </div>
 
-      <!-- Modal Footer -->
-      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-        <span class="text-xs text-slate-500">Master Word file stays 100% untouched for exam board submission.</span>
-        <button onclick="closeEmailModal()" class="px-4 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-xs sm:text-sm transition-colors">
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <span id="email-compliance-note" class="text-xs text-slate-500">Read-only feedback: the student’s original file stays untouched.</span>
+        <button id="btn-done-email-modal" type="button" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-xs sm:text-sm transition-colors">
           Done
         </button>
       </div>
@@ -222,1327 +330,1177 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- VIEW 1: TEACHER MARKING STUDIO                                        -->
+  <!-- STAFF QUICK SETUP MODAL (1-MINUTE CLASS, SUBJECT & STUDENT LIST)      -->
   <!-- ===================================================================== -->
-  <main id="teacher-view" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    
-    <!-- Policy Quick-Reference Ribbon -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-3.5 mb-6 shadow-sm no-print">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-          <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-          School SPaG Policy Key:
-        </span>
-        <div class="flex flex-wrap items-center gap-1.5 text-xs">
-          <span class="px-2 py-0.5 rounded-md font-bold bg-rose-100 text-rose-800 border border-rose-200">SP = Spelling (3x)</span>
-          <span class="px-2 py-0.5 rounded-md font-bold bg-orange-100 text-orange-800 border border-orange-200">P = Punctuation</span>
-          <span class="px-2 py-0.5 rounded-md font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">T = Tense</span>
-          <span class="px-2 py-0.5 rounded-md font-bold bg-purple-100 text-purple-800 border border-purple-200">C = Capitals</span>
-          <span class="px-2 py-0.5 rounded-md font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">✓✓ = Model Work</span>
-          <span class="px-2 py-0.5 rounded-md font-bold bg-sky-100 text-sky-800 border border-sky-200">? = Elaborate</span>
-          <span class="px-2 py-0.5 rounded-md font-bold bg-teal-100 text-teal-800 border border-teal-200">^ = Missing Word</span>
-          <span class="px-2 py-0.5 rounded-md font-bold bg-red-100 text-red-800 border border-red-200">WW = Wrong Word</span>
-          <span class="px-2 py-0.5 rounded-md font-bold bg-slate-200 text-slate-800 border border-slate-300">// = New Paragraph</span>
-          <span class="px-2 py-0.5 rounded-md font-bold bg-amber-100 text-amber-900 border border-amber-300">UP = Tier 3 Vocab</span>
+  <div id="quick-setup-modal" role="dialog" aria-modal="true" aria-labelledby="qs-modal-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 flex items-center justify-between border-b border-slate-200">
+        <div>
+          <h2 id="qs-modal-title" class="font-bold text-base sm:text-lg text-slate-900 leading-tight">Quick Staff Setup</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Add your teaching details and class list once — everything is remembered automatically.</p>
         </div>
+        <button id="btn-close-quick-setup" type="button" aria-label="Close quick staff setup"
+          class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
       </div>
-    </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      
-      <!-- LEFT COLUMN: Student Info & Text Input -->
-      <section class="lg:col-span-5 space-y-5 no-print">
-        
-        <!-- Student Details Card -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800 mb-4 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center text-xs font-extrabold">1</span>
-            Student & Coursework Details
-          </h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div class="p-6 overflow-y-auto space-y-5 flex-1">
+        <!-- Section 1: Teacher & Default Phase -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-blue-700">1. Your Teaching Defaults</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Student Name</label>
-              <input id="input-student-name" type="text" placeholder="e.g. Alex Taylor" oninput="syncState()"
-                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              <label for="qs-teacher-name" class="block text-xs font-medium text-slate-600 mb-1">Your Name / Sign-off <span class="text-slate-400 font-normal">(optional)</span></label>
+              <input id="qs-teacher-name" type="text" maxlength="50" placeholder="e.g. Ms Carter or Mr Patel"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Student School Email</label>
-              <input id="input-student-email" type="email" placeholder="e.g. a.taylor@school.org.uk" oninput="syncState()"
-                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Criteria / Task Code</label>
-              <input id="input-unit-code" type="text" placeholder="e.g. Unit 1 - P1 & M1" oninput="syncState()"
-                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Subject Context</label>
-              <select id="input-subject" onchange="syncState()"
-                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                <option value="Business & Enterprise">Business & Enterprise</option>
+              <label for="qs-subject" class="block text-xs font-medium text-slate-600 mb-1">Subject</label>
+              <select id="qs-subject"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="Business & Enterprise">Business &amp; Enterprise</option>
                 <option value="IT / Computing">IT / Computing</option>
                 <option value="Media Studies">Media Studies</option>
                 <option value="General Coursework">General Coursework</option>
               </select>
             </div>
           </div>
+
+          <div>
+            <span class="block text-xs font-medium text-slate-600 mb-1.5">Age / Key Stage</span>
+            <div id="qs-keystage-buttons" role="radiogroup" aria-label="Quick Setup Key Stage"
+              class="grid grid-cols-5 gap-1 p-1 bg-slate-100 rounded-xl">
+              <button type="button" role="radio" aria-checked="false" data-qs-keystage="ks2"
+                class="py-1.5 px-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900">KS2</button>
+              <button type="button" role="radio" aria-checked="false" data-qs-keystage="ks3"
+                class="py-1.5 px-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900">KS3</button>
+              <button type="button" role="radio" aria-checked="true" data-qs-keystage="gcse"
+                class="py-1.5 px-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm">GCSE</button>
+              <button type="button" role="radio" aria-checked="false" data-qs-keystage="alevel"
+                class="py-1.5 px-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900">A-Level</button>
+              <button type="button" role="radio" aria-checked="false" data-qs-keystage="btec"
+                class="py-1.5 px-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900">BTEC</button>
+            </div>
+          </div>
         </div>
 
-        <!-- Coursework Text Paste Card -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center text-xs font-extrabold">2</span>
-              Paste Student Draft
-            </h2>
-            <div class="flex items-center gap-1.5">
-              <button onclick="loadSampleCosta()"
-                class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">
-                Load Costa Sample
+        <!-- Section 2: Class Group & Bulk Student List -->
+        <div class="pt-4 border-t border-slate-100 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-blue-700">2. Class Group &amp; Student List <span class="text-slate-400 font-normal normal-case">(optional)</span></h3>
+            <span id="qs-student-count-preview" class="text-xs font-semibold text-emerald-700 tabular-nums"></span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="qs-class-name" class="block text-xs font-medium text-slate-600 mb-1">Class Name</label>
+              <input id="qs-class-name" type="text" maxlength="40" placeholder="e.g. 10B Business or Year 5 Oak"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label for="qs-default-task" class="block text-xs font-medium text-slate-600 mb-1">Current Topic / Task</label>
+              <input id="qs-default-task" type="text" maxlength="80" placeholder="e.g. Paper 1 Q5 or Adventure Story"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <div>
+            <label for="qs-student-list" class="block text-xs font-medium text-slate-600 mb-1">
+              Paste Class Register <span class="text-slate-400 font-normal">(one per line — copy straight from SIMS, Arbor, or Excel)</span>
+            </label>
+            <textarea id="qs-student-list" rows="4"
+              placeholder="Maya Lin, mlin@school.org.uk&#10;Noah Patel, npatel@school.org.uk&#10;Grace Okafor"
+              class="w-full p-3 text-xs leading-relaxed rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            <p class="text-[11px] text-slate-500 mt-1">Pasting names adds 1-click student buttons in Mark Work so you never have to retype names or emails.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+        <span class="text-xs text-slate-500">Saved locally in your browser · exportable anytime</span>
+        <div class="flex items-center gap-2">
+          <button id="btn-cancel-quick-setup" type="button"
+            class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-xs sm:text-sm transition-colors">
+            Cancel
+          </button>
+          <button id="btn-save-quick-setup" type="button"
+            class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors">
+            Save &amp; Start Marking
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- HANDWRITTEN EXERCISE BOOK PHOTO VIEWER MODAL (IN-MEMORY ONLY)         -->
+  <!-- ===================================================================== -->
+  <div id="photo-viewer-modal" role="dialog" aria-modal="true" aria-labelledby="photo-viewer-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/80 shrink-0">
+        <div class="min-w-0">
+          <h2 id="photo-viewer-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">Original Exercise Book Photo</h2>
+          <p id="photo-viewer-subtitle" class="text-xs text-slate-500 truncate">Kept in browser memory only — never uploaded to cloud storage</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <button id="btn-photo-rotate-left" type="button" aria-label="Rotate photo 90 degrees left"
+            class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors whitespace-nowrap">
+            &#8634; Rotate Left
+          </button>
+          <button id="btn-photo-rotate-right" type="button" aria-label="Rotate photo 90 degrees right"
+            class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors whitespace-nowrap">
+            &#8635; Rotate Right
+          </button>
+          <button id="btn-photo-zoom-toggle" type="button" aria-label="Toggle photo zoom"
+            class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition-colors whitespace-nowrap tabular-nums">
+            Zoom 1.5&times;
+          </button>
+          <button id="btn-close-photo-modal" type="button" aria-label="Close original photo viewer"
+            class="text-slate-500 hover:text-slate-800 p-1.5 rounded-lg hover:bg-slate-200/80 transition-colors ml-1">
+            &#10005;
+          </button>
+        </div>
+      </div>
+      <div id="photo-viewer-canvas" class="flex-1 overflow-auto bg-slate-900 p-6 flex items-center justify-center min-h-[340px]">
+        <img id="photo-viewer-img" src="" alt="Scanned handwritten student exercise book page"
+          class="max-w-full max-h-[68vh] object-contain rounded-lg shadow-lg transition-transform duration-150 origin-center" />
+      </div>
+      <div id="photo-viewer-note-bar" class="hidden px-5 py-2.5 bg-amber-50 border-t border-amber-200 text-xs text-amber-900 shrink-0"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SAVE PROGRESS & CLOUD SYNC MODAL (GOOGLE + ONEDRIVE BACKUP FILE)      -->
+  <!-- ===================================================================== -->
+  <div id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50/80">
+        <div>
+          <h2 id="auth-modal-title" class="text-base font-bold text-slate-900">Save &amp; Sync Your Progress</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Keep your classes, student registers, and marked work across any school computer — no IT setup needed.</p>
+        </div>
+        <button id="btn-close-auth-modal" type="button" aria-label="Close save progress dialog"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- Option 1: Automatic Cloud Sync via Google -->
+        <div class="space-y-2.5">
+          <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Option 1 · Automatic Cloud Sync</p>
+          <button id="btn-modal-google-signin" type="button"
+            class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-sm transition-colors flex items-center justify-center gap-2.5">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.86-3c-1.01.68-2.31 1.08-3.42 1.08-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            </svg>
+            <span>Sign in with Google</span>
+          </button>
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            Works right away — syncs live whenever you sign in on another computer. Existing browser work merges automatically.
+          </p>
+        </div>
+
+        <!-- Inline Error Box -->
+        <div id="auth-error-box" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3.5 space-y-1.5 text-xs text-amber-950">
+          <p id="auth-error-title" class="font-bold text-amber-900"></p>
+          <p id="auth-error-message" class="leading-relaxed"></p>
+        </div>
+
+        <!-- Option 2: No Login Needed (OneDrive / School PC File Backup) -->
+        <div class="pt-4 border-t border-slate-200 space-y-2.5">
+          <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Option 2 · No Login Needed (OneDrive / USB)</p>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Save all your classes, student registers, and marked work as one file in your school OneDrive folder, then load it on any PC.
+          </p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btn-modal-export-backup" type="button"
+              class="py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-semibold text-xs transition-colors">
+              Save Progress File
+            </button>
+            <label for="input-modal-import-backup"
+              class="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-xs text-center cursor-pointer transition-colors">
+              Load Progress File
+            </label>
+            <input id="input-modal-import-backup" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: MARK WORK (TEACHER STUDIO)                                    -->
+  <!-- ===================================================================== -->
+  <main id="teacher-view" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5">
+
+    <!-- Top-of-Site Quick-Start Staff Tutorial Banner (Dismissible & Reopenable) -->
+    <section id="staff-tutorial-banner" aria-label="Quick Start Staff Tutorial"
+      class="bg-white rounded-2xl border border-blue-200/80 shadow-sm p-4 sm:p-5 mb-5 space-y-3.5 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900">How to give fast SPaG feedback in 3 simple steps</h1>
+          <p class="text-xs text-slate-500 mt-0.5">Set up your class once, add student work, then click to highlight and send — original files stay untouched.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btn-tutorial-save-progress" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs transition-colors whitespace-nowrap">
+            <svg class="w-3.5 h-3.5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+            </svg>
+            <span>Save / Sign In</span>
+          </button>
+          <button id="btn-open-quick-setup" type="button"
+            class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm transition-colors whitespace-nowrap">
+            Quick Setup (1 Min)
+          </button>
+          <button id="btn-dismiss-tutorial" type="button"
+            class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors whitespace-nowrap">
+            Hide Guide
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <button type="button" data-tutorial-step="1"
+          class="text-left p-3 rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 hover:border-blue-300 transition-colors flex items-start gap-2.5">
+          <span id="tut-badge-1" class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">1</span>
+          <div class="min-w-0">
+            <span class="block text-xs font-bold text-slate-900">Set up your class &amp; register</span>
+            <span class="block text-[11px] text-slate-600 mt-0.5 leading-snug">Add your name, Key Stage, class &amp; pasted student list once — saved automatically.</span>
+          </div>
+        </button>
+
+        <button type="button" data-tutorial-step="2"
+          class="text-left p-3 rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 hover:border-blue-300 transition-colors flex items-start gap-2.5">
+          <span id="tut-badge-2" class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">2</span>
+          <div class="min-w-0">
+            <span class="block text-xs font-bold text-slate-900">Paste, drop files, or scan book photos</span>
+            <span class="block text-[11px] text-slate-600 mt-0.5 leading-snug">Drop Word/PDF/TXT files or photograph handwritten exercise books for instant SPaG scanning.</span>
+          </div>
+        </button>
+
+        <button type="button" data-tutorial-step="3"
+          class="text-left p-3 rounded-xl bg-slate-50 hover:bg-blue-50/60 border border-slate-200 hover:border-blue-300 transition-colors flex items-start gap-2.5">
+          <span id="tut-badge-3" class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">3</span>
+          <div class="min-w-0">
+            <span class="block text-xs font-bold text-slate-900">Highlight, copy &amp; send</span>
+            <span class="block text-[11px] text-slate-600 mt-0.5 leading-snug">Drag over any phrase to tag (keys 1–6), then Copy PNG or Send Feedback.</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Unified Compact Workflow & Class Queue Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200/90 no-print">
+      <!-- Live Guided 3-Step Workflow -->
+      <ol aria-label="Marking Steps" class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+        <li id="step-indicator-1" class="flex items-center gap-1.5 font-semibold text-blue-700">
+          <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] font-bold flex items-center justify-center tabular-nums">1</span>
+          <span>Add draft</span>
+        </li>
+        <li aria-hidden="true" class="text-slate-300">&rarr;</li>
+        <li id="step-indicator-2" class="flex items-center gap-1.5 font-medium text-slate-500">
+          <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 text-[11px] font-bold flex items-center justify-center tabular-nums">2</span>
+          <span>Review &amp; highlight</span>
+        </li>
+        <li aria-hidden="true" class="text-slate-300">&rarr;</li>
+        <li id="step-indicator-3" class="flex items-center gap-1.5 font-medium text-slate-500">
+          <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-600 text-[11px] font-bold flex items-center justify-center tabular-nums">3</span>
+          <span>Send &amp; save</span>
+        </li>
+      </ol>
+
+      <!-- Quiet Right-Side Utility & Class Queue Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="hidden xl:flex items-center gap-1.5 text-xs text-slate-500 mr-1">
+          <span id="strip-active-learner" class="font-semibold text-slate-700">New draft</span>
+          <span aria-hidden="true">·</span>
+          <span id="strip-roster-position" class="tabular-nums">0 saved</span>
+        </div>
+
+        <button id="btn-toggle-policy-key" type="button" aria-expanded="false"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition-colors whitespace-nowrap">
+          Policy Key
+        </button>
+
+        <button id="btn-save-to-roster" type="button"
+          class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition-colors whitespace-nowrap">
+          Save to Class
+        </button>
+        <button id="btn-prev-student" type="button" title="Previous saved student (Alt+Left)"
+          class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-xs transition-colors disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap">
+          &larr; Prev
+        </button>
+        <button id="btn-next-student" type="button" title="Next saved student (Alt+Right)"
+          class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-xs transition-colors disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap">
+          Next &rarr;
+        </button>
+        <button id="btn-new-student" type="button"
+          class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-xs transition-colors whitespace-nowrap">
+          + New
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible School SPaG Policy Key Drawer (1 click away, never clutters above the fold) -->
+    <div id="policy-key-drawer" class="hidden bg-white rounded-2xl border border-slate-200 p-4 mb-5 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <span class="text-xs font-semibold text-slate-700">School SPaG Policy Key</span>
+        <button id="btn-open-policy-editor" type="button"
+          class="text-xs font-semibold text-blue-600 hover:text-blue-800 transition-colors whitespace-nowrap">
+          Customise Policy &rarr;
+        </button>
+      </div>
+      <div id="policy-ribbon-badges" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+    </div>
+
+    <!-- Batch Marking Queue Bar (Appears automatically when a batch of drafts or class queue is active) -->
+    <section id="marking-queue-bar" aria-label="Batch Marking Queue"
+      class="hidden bg-white rounded-2xl border border-blue-200/90 shadow-sm p-4 mb-5 space-y-3 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-blue-600 shrink-0" aria-hidden="true"></span>
+            <h2 class="text-xs sm:text-sm font-bold text-slate-900">Marking Queue</h2>
+          </div>
+          <span id="queue-progress-label" class="text-xs font-medium text-slate-600 tabular-nums">1 of 0 · 0 reviewed</span>
+          <div class="hidden sm:block w-28 h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
+            <div id="queue-progress-fill" class="h-full bg-emerald-500 rounded-full transition-all" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-queue-prev" type="button"
+            class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-xs whitespace-nowrap">
+            &larr; Prev
+          </button>
+          <button id="btn-queue-done-next" type="button"
+            class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm whitespace-nowrap">
+            Mark Done &amp; Next &rarr;
+          </button>
+          <button id="btn-queue-exit" type="button" aria-label="Close Marking Queue"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 whitespace-nowrap">
+            Close Queue
+          </button>
+        </div>
+      </div>
+
+      <div id="queue-student-strip" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+
+      <div id="queue-error-summary" class="hidden px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900"></div>
+    </section>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN: Calm Tabbed Marking Tools (No more 4-card scroll marathon) -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 no-print">
+        <!-- Segmented Tool Switcher -->
+        <div role="tablist" aria-label="Marking Tools" class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl mb-5">
+          <button type="button" role="tab" aria-selected="true" data-studio-tab="draft"
+            class="px-3 py-2 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm whitespace-nowrap">
+            Draft &amp; Scan
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-studio-tab="wordbank"
+            class="px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap flex items-center justify-center gap-1">
+            <span>Word Bank</span>
+            <span id="tab-wordbank-badge" class="text-[11px] text-amber-700 font-semibold tabular-nums"></span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-studio-tab="manual"
+            class="px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap">
+            Add Tag
+          </button>
+        </div>
+
+        <!-- STUDIO TAB 1: DRAFT & SCAN -->
+        <div id="studio-panel-draft" class="space-y-4">
+          <!-- Class Group & Remembered Teacher Preferences -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="input-class-group" class="text-xs font-medium text-slate-600">Class Group</label>
+              <span id="teacher-prefs-hint" class="text-[11px] text-slate-400">Preferences remembered</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="input-class-group"
+                class="flex-1 min-w-0 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <option value="">No class group (All saved)</option>
+              </select>
+              <button id="btn-toggle-new-class" type="button" aria-expanded="false"
+                class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors whitespace-nowrap shrink-0">
+                + New Class
               </button>
-              <button onclick="clearAll()"
-                class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 transition-colors">
-                Clear
+            </div>
+
+            <!-- Inline Quick Class Creator -->
+            <div id="new-class-inline-form" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label for="input-new-class-name" class="block text-[11px] font-medium text-slate-600 mb-1">Class Name</label>
+                  <input id="input-new-class-name" type="text" maxlength="40" placeholder="e.g. 10B History or Year 5 Oak"
+                    class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label for="input-new-class-task" class="block text-[11px] font-medium text-slate-600 mb-1">Default Task <span class="text-slate-400 font-normal">(optional)</span></label>
+                  <input id="input-new-class-task" type="text" maxlength="80" placeholder="e.g. Paper 1 Q5"
+                    class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span id="new-class-inherits-note" class="text-[11px] text-slate-500">Saves current Key Stage &amp; Subject</span>
+                <div class="flex items-center gap-1.5">
+                  <button id="btn-cancel-new-class" type="button"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200 transition-colors">
+                    Cancel
+                  </button>
+                  <button id="btn-create-class-group" type="button"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-colors">
+                    Create Class
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Age / Key Stage Preset Selector -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-xs font-medium text-slate-600">Age / Key Stage</span>
+              <span id="keystage-age-hint" class="text-[11px] font-medium text-slate-500">GCSE · Ages 14–16</span>
+            </div>
+            <div id="keystage-preset-buttons" role="radiogroup" aria-label="Age or Key Stage Preset"
+              class="grid grid-cols-5 gap-1 p-1 bg-slate-100 rounded-xl">
+              <button type="button" role="radio" aria-checked="false" data-keystage="ks2"
+                class="py-1.5 px-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap">
+                KS2
+              </button>
+              <button type="button" role="radio" aria-checked="false" data-keystage="ks3"
+                class="py-1.5 px-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap">
+                KS3
+              </button>
+              <button type="button" role="radio" aria-checked="true" data-keystage="gcse"
+                class="py-1.5 px-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm whitespace-nowrap">
+                GCSE
+              </button>
+              <button type="button" role="radio" aria-checked="false" data-keystage="alevel"
+                class="py-1.5 px-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap">
+                A-Level
+              </button>
+              <button type="button" role="radio" aria-checked="false" data-keystage="btec"
+                class="py-1.5 px-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap">
+                BTEC
               </button>
             </div>
           </div>
 
-          <textarea id="input-student-text" rows="10" oninput="syncState()"
-            placeholder="Copy & paste the student's text from their Word document here (their master .docx stays completely untouched)..."
-            class="w-full p-3.5 text-sm leading-relaxed rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label id="label-student-name" for="input-student-name" class="block text-xs font-medium text-slate-600 mb-1">Student Name</label>
+              <input id="input-student-name" type="text" placeholder="e.g. Alex Taylor"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+            <div>
+              <label id="label-unit-code" for="input-unit-code" class="block text-xs font-medium text-slate-600 mb-1">Topic / Assessment</label>
+              <input id="input-unit-code" type="text" placeholder="e.g. Paper 1 Q5 or Essay"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+            <div>
+              <label for="input-subject" class="block text-xs font-medium text-slate-600 mb-1">Subject</label>
+              <select id="input-subject"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                <option value="Business & Enterprise">Business &amp; Enterprise</option>
+                <option value="IT / Computing">IT / Computing</option>
+                <option value="Media Studies">Media Studies</option>
+                <option value="General Coursework">General Coursework</option>
+              </select>
+            </div>
+            <div>
+              <label for="input-student-email" class="block text-xs font-medium text-slate-600 mb-1">Student Email <span class="text-slate-400 font-normal">(optional)</span></label>
+              <input id="input-student-email" type="email" placeholder="name@school.org.uk"
+                class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            </div>
+          </div>
 
-          <div class="mt-3 flex flex-col sm:flex-row gap-2">
-            <button onclick="autoAnalyseText()"
-              class="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-              <span>Auto-Analyse SPaG & Tier 3 Vocab</span>
-            </button>
+          <!-- 1-Click Class Register Quick-Pick Chips (Appears automatically when active class has pasted student names) -->
+          <div id="student-quick-pick-wrap" class="hidden pt-1 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold text-slate-600">Class register — click a student to auto-fill:</span>
+              <button id="btn-edit-class-register" type="button"
+                class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 transition-colors">
+                Edit list
+              </button>
+            </div>
+            <div id="student-quick-pick-chips" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto"></div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-100 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <label id="label-student-text" for="input-student-text" class="text-xs font-semibold text-slate-700">Student Work Draft</label>
+              <button id="btn-clear-all" type="button"
+                class="text-xs font-medium text-slate-500 hover:text-rose-600 transition-colors">
+                Clear draft
+              </button>
+            </div>
+
+            <label id="draft-dropzone" for="input-draft-file"
+              class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-dashed border-slate-300 hover:border-blue-400 bg-slate-50/70 hover:bg-blue-50/40 cursor-pointer transition-colors">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                </span>
+                <div class="min-w-0">
+                  <p id="dropzone-status" class="text-xs font-semibold text-slate-700 truncate">Drop .docx, .pdf, .txt, or handwritten book photos</p>
+                  <p class="text-[11px] text-slate-500">Single or batch upload auto-scans every draft into a Marking Queue</p>
+                </div>
+              </div>
+              <span class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 whitespace-nowrap">
+                Browse
+              </span>
+              <input id="input-draft-file" type="file" multiple accept=".docx,.pdf,.txt,.jpg,.jpeg,.png,.webp,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,text/plain,image/jpeg,image/png,image/webp" class="sr-only" />
+            </label>
+
+            <!-- Dedicated Handwritten Exercise Book Photo Scan Control (Camera or Image Upload) -->
+            <div class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-amber-50/80 border border-amber-200/90">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0" aria-hidden="true">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                  </svg>
+                </span>
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-amber-950 truncate">Handwritten exercise book?</p>
+                  <p class="text-[11px] text-amber-900/80 truncate">Keeps student SPaG errors intact</p>
+                </div>
+              </div>
+              <button id="btn-scan-handwritten-photo" type="button"
+                class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-semibold text-xs shadow-2xs transition-colors whitespace-nowrap">
+                <svg id="btn-photo-scan-spinner" class="hidden w-3.5 h-3.5 animate-spin text-white" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+                <span id="btn-scan-photo-label">Scan Book Photo</span>
+              </button>
+              <input id="input-handwritten-photo" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" capture="environment" multiple class="sr-only" />
+            </div>
+
+            <div id="batch-upload-progress" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs font-semibold text-blue-900">
+                <span id="batch-upload-status-text" class="truncate">Importing drafts...</span>
+                <span id="batch-upload-count" class="tabular-nums shrink-0">0 / 0</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-blue-100 overflow-hidden">
+                <div id="batch-upload-bar" class="h-full bg-blue-600 rounded-full transition-all" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- In-Memory Scanned Exercise Book Photo Preview Strip -->
+            <div id="scanned-photo-preview-bar" class="hidden p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button id="btn-photo-thumb-open" type="button" aria-label="Open full-size exercise book photo"
+                  class="w-12 h-12 rounded-lg border border-slate-300 bg-white overflow-hidden shrink-0 hover:ring-2 hover:ring-blue-500 transition-all">
+                  <img id="scanned-photo-thumb" src="" alt="Exercise book photo thumbnail" class="w-full h-full object-cover" />
+                </button>
+                <div class="min-w-0">
+                  <p id="scanned-photo-meta" class="text-xs font-semibold text-slate-800 truncate">Scanned handwritten photo</p>
+                  <p id="scanned-photo-note" class="text-[11px] text-slate-600 truncate">Verbatim transcript loaded below — click Inspect to check handwriting</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-inspect-scanned-photo" type="button"
+                  class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 font-semibold text-xs transition-colors whitespace-nowrap">
+                  Inspect Photo
+                </button>
+                <button id="btn-remove-scanned-photo" type="button" aria-label="Remove scanned photo preview"
+                  class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors text-xs font-bold">
+                  &#10005;
+                </button>
+              </div>
+            </div>
+
+            <div id="imported-file-banner" class="hidden px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 text-xs text-emerald-900">
+              <span id="imported-file-label" class="font-medium truncate"></span>
+              <button id="btn-dismiss-import" type="button" aria-label="Dismiss import notice" class="text-emerald-700 hover:text-emerald-950 font-bold shrink-0">✕</button>
+            </div>
+
+            <textarea id="input-student-text" rows="10"
+              placeholder="Paste the student's work here, drop .docx / .pdf / .txt files, or scan a handwritten exercise book photo above..."
+              class="w-full p-3.5 text-sm leading-relaxed rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
+
+            <div class="flex items-center justify-between text-xs text-slate-500 tabular-nums">
+              <span id="draft-word-stats">0 words · 0 paragraphs</span>
+              <span id="draft-footer-note">Read-only import · original file untouched</span>
+            </div>
+
+            <div id="analysis-error-banner" role="alert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-2">
+              <p id="analysis-error-text" class="font-medium"></p>
+              <button id="btn-fallback-local-scan" type="button"
+                class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-100 text-rose-800 border border-rose-300 font-semibold text-xs transition-colors">
+                Run Quick Scan Instead
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button id="btn-local-analyse" type="button"
+                class="py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-xs transition-colors flex items-center justify-center gap-2 whitespace-nowrap">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                <span>Quick Scan</span>
+              </button>
+
+              <button id="btn-ai-analyse" type="button"
+                class="py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-800 border border-slate-300 font-semibold text-sm transition-colors flex items-center justify-center gap-2 whitespace-nowrap">
+                <svg id="btn-ai-spinner" class="hidden w-4 h-4 animate-spin text-blue-600" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+                <span id="btn-ai-analyse-label">Deep AI Scan</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- Manual Policy Tag Adder -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800 mb-3 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center text-xs font-extrabold">3</span>
-            Add Custom Policy Feedback
-          </h2>
+        <!-- STUDIO TAB 2: TIER 3 WORD BANK -->
+        <div id="studio-panel-wordbank" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between gap-2 text-xs text-slate-600">
+            <span>Subject: <strong id="wordbank-subject-label" class="text-slate-900">Business &amp; Enterprise</strong></span>
+            <span id="wordbank-mastery-badge" class="font-semibold text-emerald-700 tabular-nums">0 / 0 used</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="wordbank-search" class="sr-only">Search Tier 3 vocabulary</label>
+            <input id="wordbank-search" type="search" placeholder="Search Tier 3 terms..."
+              class="flex-1 min-w-[140px] px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <div class="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+              <button type="button" data-wb-filter="all" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs">All</button>
+              <button id="wb-filter-upgrades" type="button" data-wb-filter="upgrades" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-600">Upgrades (0)</button>
+              <button type="button" data-wb-filter="used" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-600">Used</button>
+            </div>
+          </div>
+
+          <div id="wordbank-list" class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- STUDIO TAB 3: ADD TAG & COMMENT BANK -->
+        <div id="studio-panel-manual" class="hidden space-y-4">
+          <div class="pb-3.5 border-b border-slate-100">
+            <span class="block text-xs font-semibold text-slate-700 mb-2">Quick-insert from Comment Bank</span>
+            <div id="studio-comment-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
           <div class="space-y-3">
             <div class="grid grid-cols-3 gap-2.5">
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Policy Code</label>
-                <select id="manual-code" class="w-full px-2.5 py-2 text-sm rounded-xl border border-slate-300 bg-white font-semibold">
-                  <option value="SP">SP (Spelling)</option>
-                  <option value="P">P (Punctuation)</option>
-                  <option value="T">T (Tense)</option>
-                  <option value="C">C (Capitals)</option>
-                  <option value="Double Tick">✓✓ (Double Tick)</option>
-                  <option value="?">? (Elaborate)</option>
-                  <option value="^">^ (Missing Word)</option>
-                  <option value="WW">WW (Wrong Word)</option>
-                  <option value="//">// (New Paragraph)</option>
-                  <option value="UP">UP (Upgrade Vocab)</option>
-                </select>
+                <label for="manual-code" class="block text-xs font-medium text-slate-600 mb-1">Code</label>
+                <select id="manual-code" class="w-full px-2.5 py-2 text-sm rounded-xl border border-slate-300 bg-white font-semibold"></select>
               </div>
               <div class="col-span-2">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Text Snippet from Draft</label>
+                <label for="manual-snippet" class="block text-xs font-medium text-slate-600 mb-1">Word or phrase from draft</label>
                 <input id="manual-snippet" type="text" placeholder="Exact word or phrase..."
                   class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300" />
               </div>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Modelled Correction / Teacher Prompt</label>
-              <input id="manual-model" type="text" placeholder="e.g. Colombia (South American country) or 'revenue streams'"
+              <label for="manual-model" class="block text-xs font-medium text-slate-600 mb-1">Teacher guidance</label>
+              <input id="manual-model" type="text" placeholder="Enter accurate spelling, grammar fix, or Tier 3 term"
                 class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Required Student Action (Green Pen)</label>
-              <input id="manual-action" type="text" placeholder="e.g. Rewrite Colombia 3x / Add upgraded Tier 3 term"
+              <label for="manual-action" class="block text-xs font-medium text-slate-600 mb-1">Green-pen student action</label>
+              <input id="manual-action" type="text" placeholder="Enter required green-pen student action"
                 class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300" />
             </div>
-            <button onclick="addManualItem()"
-              class="w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm transition-colors">
-              + Add Feedback Item to Sheet
-            </button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <button id="btn-add-manual" type="button"
+                class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm transition-colors whitespace-nowrap">
+                + Add Feedback Tag
+              </button>
+              <button id="btn-save-comment-from-manual" type="button"
+                class="py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-xs sm:text-sm transition-colors whitespace-nowrap">
+                Save to Bank
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- RIGHT COLUMN: Annotated Preview, Action Table & Email Dispatch -->
-      <section class="lg:col-span-7 space-y-5 print-full-width">
-        
-        <!-- Email & Share Action Bar -->
-        <div class="bg-gradient-to-r from-blue-900 to-slate-900 text-white rounded-2xl p-5 shadow-md no-print">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-300">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                Send Highlighted Image (Zero Master File Edits)
-              </span>
-              <h3 class="text-base sm:text-lg font-bold mt-0.5" id="dispatch-header-text">Ready to send highlighted work image</h3>
-              <p class="text-xs text-slate-300 mt-0.5">Converts the highlighted work card below into a crisp PNG image for email or Teams.</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button onclick="openEmailModal()"
-                class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
-                <span>Generate Image & Email</span>
-              </button>
-              <button onclick="quickCopyImageDirectly()"
-                class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm border border-white/20 transition-all flex items-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
-                <span>Copy PNG</span>
-              </button>
-            </div>
+      <!-- RIGHT COLUMN: Document-First Marked Work Sheet (Single Focal Anchor) -->
+      <section class="lg:col-span-7 space-y-4 print-full-width">
+
+        <!-- Calm Action Header Bar directly above the Feedback Document -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1 no-print">
+          <div class="min-w-0">
+            <h2 class="text-sm font-semibold text-slate-900 truncate" id="dispatch-header-text">Add a student draft to begin marking</h2>
+            <p class="text-xs text-slate-500">Highlight any phrase below to tag it, or export as a PNG.</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-quick-copy-png" type="button"
+              class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold text-xs sm:text-sm transition-colors whitespace-nowrap">
+              Copy PNG
+            </button>
+            <button id="btn-open-email-modal" type="button"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors whitespace-nowrap">
+              Send Feedback
+            </button>
           </div>
         </div>
 
-        <!-- EXPORTABLE HIGHLIGHTED FEEDBACK CARD (CAPTURED AS PNG IMAGE) -->
-        <div id="feedbackCardForImage" class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm print-shadow-none page-break-inside-avoid">
-          <!-- Card Header -->
-          <div class="flex flex-wrap items-start justify-between gap-3 pb-4 mb-4 border-b border-slate-200">
+        <!-- EXPORTABLE HIGHLIGHTED FEEDBACK CARD -->
+        <div id="feedbackCardForImage" class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 print-shadow-none page-break-inside-avoid">
+          <div class="flex flex-wrap items-baseline justify-between gap-3 pb-4 mb-5 border-b border-slate-200">
             <div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-extrabold uppercase tracking-wider text-blue-600" id="preview-unit-badge">Unit / Criteria</span>
-                <span class="text-[11px] font-semibold text-slate-400" id="preview-date-badge"></span>
+              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span class="font-semibold text-blue-700" id="preview-unit-badge">Business &amp; Enterprise · Coursework Draft</span>
+                <span id="preview-date-badge"></span>
+                <span id="analysis-source-badge" data-html2canvas-ignore="true" class="hidden"></span>
               </div>
-              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5" id="preview-student-title">Student Feedback Sheet</h2>
+              <h2 class="text-xl font-bold text-slate-900 mt-1" id="preview-student-title">New Learner — SPaG &amp; Literacy Feedback</h2>
             </div>
-            <div class="flex items-center gap-2 text-xs">
-              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold" id="stat-total-flags">0 Action Targets</span>
-              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold" id="stat-double-ticks">0 Double Ticks</span>
-            </div>
-          </div>
-
-          <!-- Highlighted Student Work Body -->
-          <div id="annotated-text-container" class="text-sm sm:text-base leading-relaxed text-slate-800 space-y-4">
-            <p class="text-slate-400 italic text-sm">Paste student coursework on the left and click "Auto-Analyse SPaG & Tier 3 Vocab" (or click "Load Costa Sample") to generate marked feedback.</p>
-          </div>
-
-          <!-- Embedded Green-Pen DIRT Summary Inside Image -->
-          <div id="card-image-dirt-summary" class="mt-6 pt-4 border-t border-slate-200">
-            <div class="flex items-center justify-between mb-2.5">
-              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span>
-                Green-Pen DIRT Actions & Teacher Guidance
-              </span>
-              <span class="text-[11px] font-semibold text-slate-500">Complete in green before updating your Word file</span>
-            </div>
-            <div id="card-image-actions-list" class="space-y-1.5 text-xs">
-              <p class="text-slate-400 italic">No feedback targets added yet.</p>
+            <div class="flex items-center gap-2 text-xs text-slate-600 tabular-nums">
+              <span class="font-semibold text-slate-800" id="stat-total-flags">0 targets</span>
+              <span aria-hidden="true" class="text-slate-300">·</span>
+              <span class="font-semibold text-emerald-700" id="stat-double-ticks">0 model work</span>
             </div>
           </div>
 
-          <!-- Compact Policy Key Strip at Bottom of Image -->
-          <div class="mt-5 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-slate-600">
-            <span class="uppercase tracking-wider text-slate-400 mr-1">Policy Key:</span>
-            <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">SP = Spelling (3x)</span>
-            <span class="px-1.5 py-0.5 rounded bg-orange-50 text-orange-800 border border-orange-200">P = Punctuation</span>
-            <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200">T = Tense</span>
-            <span class="px-1.5 py-0.5 rounded bg-purple-50 text-purple-800 border border-purple-200">C = Capitals</span>
-            <span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">✓✓ = Model Work</span>
-            <span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">? = Elaborate</span>
-            <span class="px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200">^ = Missing Word</span>
-            <span class="px-1.5 py-0.5 rounded bg-red-50 text-red-800 border border-red-200">WW = Wrong Word</span>
-            <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300">// = New Para</span>
-            <span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">UP = Tier 3 Vocab</span>
+          <div id="click-highlight-hint" data-html2canvas-ignore="true" class="hidden no-print mb-4 px-3.5 py-2 rounded-xl bg-blue-50/70 border border-blue-200/70 text-xs text-blue-900 flex flex-wrap items-center justify-between gap-2">
+            <span><strong>Tip:</strong> Highlight any word or phrase below to tag it <span class="text-blue-700/80">(keys 1–6)</span>.</span>
+            <button id="btn-card-quick-scan" type="button"
+              class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-2xs transition-colors whitespace-nowrap">
+              Mark Work Now
+            </button>
           </div>
+
+          <div id="annotated-text-container" class="text-[15px] leading-relaxed text-slate-800 space-y-4 select-text"></div>
+
+          <div id="card-image-dirt-summary" class="mt-6 pt-5 border-t border-slate-200">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+              <span id="card-actions-title" class="text-xs font-bold text-emerald-800">Green-Pen DIRT Actions &amp; Teacher Guidance</span>
+              <span id="card-actions-subtitle" class="text-xs text-slate-500">Complete in green pen to boost SPaG and Tier 3 marks</span>
+            </div>
+            <div id="card-image-actions-list" class="space-y-1.5 text-xs"></div>
+          </div>
+
+          <div id="card-policy-key-strip" class="mt-5 pt-3.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-slate-600"></div>
         </div>
 
-        <!-- Structured DIRT Action Table (Interactive Teacher Controls) -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm print-shadow-none no-print">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h3 class="text-base font-extrabold text-slate-900">Edit Individual SPaG & Literacy Targets</h3>
-              <p class="text-xs text-slate-500">Changes here automatically update the highlighted image above.</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Live Annotated Text Card -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm print-shadow-none page-break-inside-avoid">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
-            <div>
-              <span class="text-xs font-bold uppercase tracking-wider text-blue-600" id="preview-unit-badge">Unit / Criteria</span>
-              <h2 class="text-lg font-extrabold text-slate-900" id="preview-student-title">Student Feedback Sheet</h2>
-            </div>
-            <div class="flex items-center gap-2 text-xs">
-              <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold" id="stat-total-flags">0 Feedback Points</span>
-              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold" id="stat-double-ticks">0 Double Ticks</span>
-            </div>
-          </div>
-
-          <div id="annotated-text-container" class="text-sm sm:text-base leading-relaxed text-slate-800 space-y-4">
-            <p class="text-slate-400 italic text-sm">Paste student coursework on the left and click "Auto-Analyse SPaG & Tier 3 Vocab" (or click "Load Costa Sample") to generate marked feedback.</p>
-          </div>
-        </div>
-
-        <!-- Structured DIRT Action Table -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm print-shadow-none">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h3 class="text-base font-extrabold text-slate-900">Required Student DIRT Actions (Complete Before Updating Word Doc)</h3>
-              <p class="text-xs text-slate-500">All corrections must be completed in green pen/text on your feedback sheet first.</p>
-            </div>
-          </div>
-
-          <div class="overflow-x-auto">
+        <!-- Collapsible Table Editor (Zero duplicate clutter by default; 1 click to expand) -->
+        <details id="targets-table-disclosure" class="bg-white rounded-2xl border border-slate-200 print-shadow-none no-print">
+          <summary class="px-5 py-3.5 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer flex items-center justify-between select-none hover:text-slate-900">
+            <span id="targets-table-summary-label">Manage feedback targets in table view (0)</span>
+            <span class="text-xs text-slate-400">Expand</span>
+          </summary>
+          <div class="px-5 pb-5 border-t border-slate-100 pt-3 overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="border-b-2 border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500">
                   <th class="py-2.5 px-3">Code</th>
                   <th class="py-2.5 px-3">Original Text</th>
-                  <th class="py-2.5 px-3">Teacher Model / Guidance</th>
+                  <th class="py-2.5 px-3">Teacher Guidance</th>
                   <th class="py-2.5 px-3">Student Action (Green)</th>
                   <th class="py-2.5 px-2 text-right no-print">Remove</th>
                 </tr>
               </thead>
-              <tbody id="feedback-table-body" class="divide-y divide-slate-100 text-sm">
-                <tr>
-                  <td colspan="5" class="py-6 text-center text-slate-400 text-xs">No SPaG or literacy targets added yet.</td>
-                </tr>
-              </tbody>
+              <tbody id="feedback-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
             </table>
           </div>
-        </div>
+        </details>
 
       </section>
     </div>
   </main>
 
   <!-- ===================================================================== -->
-  <!-- VIEW 2: STUDENT INTERACTIVE DIRT VIEW                                 -->
+  <!-- VIEW 2: CLASS HUB (DASHBOARD, ROSTER, POLICY EDITOR, COMMENT BANK)    -->
+  <!-- ===================================================================== -->
+  <main id="class-view" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Sub-Navigation Tabs + Backup Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 no-print">
+      <div role="tablist" aria-label="Class Hub Sections" class="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl">
+        <button type="button" role="tab" aria-selected="true" data-class-tab="roster"
+          class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-slate-900 shadow-sm whitespace-nowrap">
+          Class Summary &amp; Roster
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-class-tab="policy"
+          class="px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap">
+          Marking Policy
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-class-tab="comments"
+          class="px-4 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap">
+          Comment Bank
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-export-class-backup" type="button"
+          class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition-colors whitespace-nowrap">
+          Export Backup
+        </button>
+        <label class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 cursor-pointer transition-colors whitespace-nowrap">
+          Import Backup
+          <input id="input-import-class-backup" type="file" accept=".json,application/json" class="sr-only" />
+        </label>
+      </div>
+    </div>
+
+    <!-- TAB 1: WHOLE-CLASS SPaG SUMMARY, STARTER SLIDE & CLASS ROSTER -->
+    <section id="class-panel-roster" class="space-y-6">
+
+      <!-- Class Groups Switcher Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 no-print">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2 flex-wrap min-w-0">
+            <span class="text-xs font-semibold text-slate-500 mr-1">Class:</span>
+            <div id="class-hub-group-pills" class="flex items-center gap-1.5 flex-wrap"></div>
+          </div>
+          <button id="btn-hub-toggle-new-class" type="button" aria-expanded="false"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors whitespace-nowrap shrink-0">
+            + New Class Group
+          </button>
+        </div>
+
+        <!-- Inline Class Group Creator in Class Hub -->
+        <div id="hub-new-class-form" class="hidden pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+          <div class="md:col-span-3">
+            <label for="hub-new-class-name" class="block text-[11px] font-medium text-slate-600 mb-1">Class Name</label>
+            <input id="hub-new-class-name" type="text" maxlength="40" placeholder="e.g. 9C English or Year 6 Maple"
+              class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="md:col-span-2">
+            <label for="hub-new-class-keystage" class="block text-[11px] font-medium text-slate-600 mb-1">Key Stage</label>
+            <select id="hub-new-class-keystage" class="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white">
+              <option value="ks2">KS2 / Primary</option>
+              <option value="ks3">KS3</option>
+              <option value="gcse" selected>GCSE</option>
+              <option value="alevel">A-Level</option>
+              <option value="btec">BTEC</option>
+            </select>
+          </div>
+          <div class="md:col-span-3">
+            <label for="hub-new-class-subject" class="block text-[11px] font-medium text-slate-600 mb-1">Subject</label>
+            <select id="hub-new-class-subject" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
+              <option value="Business & Enterprise">Business &amp; Enterprise</option>
+              <option value="IT / Computing">IT / Computing</option>
+              <option value="Media Studies">Media Studies</option>
+              <option value="General Coursework">General Coursework</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label for="hub-new-class-task" class="block text-[11px] font-medium text-slate-600 mb-1">Default Task</label>
+            <input id="hub-new-class-task" type="text" maxlength="80" placeholder="Optional"
+              class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="md:col-span-2 flex items-center gap-1.5">
+            <button id="btn-hub-create-class" type="button"
+              class="flex-1 py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition-colors whitespace-nowrap">
+              Create
+            </button>
+            <button id="btn-hub-cancel-class" type="button"
+              class="py-1.5 px-2.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+              Cancel
+            </button>
+          </div>
+        </div>
+
+        <!-- Selected Class Group Context Strip -->
+        <div id="class-hub-active-group-meta" class="hidden pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="class-hub-active-group-text" class="font-medium text-slate-600"></span>
+          <div class="flex items-center gap-2">
+            <button id="btn-use-active-class-group" type="button"
+              class="px-3 py-1 rounded-lg text-xs font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors whitespace-nowrap">
+              Mark This Class &rarr;
+            </button>
+            <button id="btn-delete-active-class-group" type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition-colors whitespace-nowrap">
+              Delete Class
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4">
+          <span class="text-xs font-medium text-slate-500">Learners saved</span>
+          <div id="kpi-total-students" class="text-2xl font-bold text-slate-900 mt-1 tabular-nums">0</div>
+          <p id="kpi-roster-scope-label" class="text-xs text-slate-500 mt-0.5">Across all classes</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4">
+          <span class="text-xs font-medium text-slate-500">Action targets</span>
+          <div id="kpi-total-targets" class="text-2xl font-bold text-blue-700 mt-1 tabular-nums">0</div>
+          <p id="kpi-avg-targets" class="text-xs text-slate-500 mt-0.5 tabular-nums">0 / learner</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4">
+          <span class="text-xs font-medium text-slate-500">Most common focus</span>
+          <div id="kpi-top-code" class="text-2xl font-bold text-rose-700 mt-1 tabular-nums">None yet</div>
+          <p id="kpi-top-code-sub" class="text-xs text-slate-500 mt-0.5">Save marked drafts to analyse</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4">
+          <span class="text-xs font-medium text-slate-500">DIRT completed</span>
+          <div id="kpi-dirt-complete" class="text-2xl font-bold text-emerald-700 mt-1 tabular-nums">0 / 0</div>
+          <p class="text-xs text-slate-500 mt-0.5">Verified green-pen updates</p>
+        </div>
+      </div>
+
+      <!-- Whole-Class Analytics + 5-Minute Starter Slide -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left: Error Frequency Chart + Recurring Snippets -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 space-y-5">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Whole-Class SPaG &amp; Tier 3 Summary</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Combines feedback tags across all learners saved in your class roster.</p>
+          </div>
+
+          <div id="class-spag-bars" class="space-y-3"></div>
+
+          <div class="pt-4 border-t border-slate-100 space-y-2">
+            <h3 class="text-xs font-semibold text-slate-600">Top recurring class misconceptions</h3>
+            <div id="class-recurring-snippets" class="space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Right: Auto-Generated 5-Minute Starter Slide -->
+        <div class="lg:col-span-6 bg-slate-900 text-white rounded-2xl border border-slate-800 p-6 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-emerald-300 mb-1">Next Lesson · 5-Minute Starter Slide</p>
+              <h2 id="starter-slide-title" class="text-lg font-bold leading-snug"></h2>
+              <p id="starter-slide-subtitle" class="text-xs text-slate-300 mt-0.5"></p>
+            </div>
+            <div class="flex items-center gap-2 no-print">
+              <button id="btn-copy-starter-slide" type="button"
+                class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-semibold transition-colors whitespace-nowrap">
+                Copy Text
+              </button>
+              <button id="btn-project-starter-slide" type="button"
+                class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-xs font-bold transition-colors whitespace-nowrap">
+                Project Slide
+              </button>
+            </div>
+          </div>
+
+          <div id="starter-slide-tasks" class="space-y-2.5"></div>
+
+          <div id="starter-slide-spotlight" class="hidden p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30"></div>
+        </div>
+      </div>
+
+      <!-- Class Roster & Saved Marking History Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Class Roster &amp; Saved Marking History</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Reopen any learner in Mark Work, update DIRT status, or step through your class sequentially.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-start-roster-queue" type="button"
+              class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white whitespace-nowrap">
+              Start Marking Queue &rarr;
+            </button>
+            <label for="roster-search" class="sr-only">Search class roster</label>
+            <input id="roster-search" type="search" placeholder="Search student or unit..."
+              class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <label for="roster-status-filter" class="sr-only">Filter by marking status</label>
+            <select id="roster-status-filter" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white">
+              <option value="all">All Statuses</option>
+              <option value="Draft">Draft</option>
+              <option value="Marked">Marked</option>
+              <option value="Sent">Sent</option>
+              <option value="DIRT Complete">DIRT Complete</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500">
+                <th class="py-2.5 px-3">Learner</th>
+                <th id="roster-col-task" class="py-2.5 px-3">Topic &amp; Subject</th>
+                <th class="py-2.5 px-3">Feedback Summary</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="class-roster-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CUSTOM SCHOOL MARKING POLICY EDITOR -->
+    <section id="class-panel-policy" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">School Marking Policy Editor</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Edit policy labels, colours, and green-pen rules, or add criteria codes like P1, M1, or D1. Changes apply everywhere immediately.</p>
+          </div>
+          <button id="btn-reset-policy" type="button"
+            class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition-colors whitespace-nowrap">
+            Reset to Defaults
+          </button>
+        </div>
+
+        <!-- Add Custom Policy Code Form -->
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div class="md:col-span-2">
+            <label for="policy-new-code" class="block text-xs font-medium text-slate-600 mb-1">New Code</label>
+            <input id="policy-new-code" type="text" placeholder="e.g. M1 or EV" maxlength="12"
+              class="w-full px-3 py-2 text-xs font-bold rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div class="md:col-span-3">
+            <label for="policy-new-name" class="block text-xs font-medium text-slate-600 mb-1">Label / Criterion</label>
+            <input id="policy-new-name" type="text" placeholder="e.g. Merit Analysis"
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div class="md:col-span-4">
+            <label for="policy-new-action" class="block text-xs font-medium text-slate-600 mb-1">Default Green-Pen Rule</label>
+            <input id="policy-new-action" type="text" placeholder="e.g. Explain impact for Merit criterion M1 in green pen."
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white" />
+          </div>
+          <div class="md:col-span-2">
+            <label for="policy-new-color" class="block text-xs font-medium text-slate-600 mb-1">Colour</label>
+            <select id="policy-new-color" class="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white">
+              <option value="indigo">Indigo</option>
+              <option value="emerald">Emerald</option>
+              <option value="amber">Amber</option>
+              <option value="sky">Sky</option>
+              <option value="purple">Purple</option>
+              <option value="rose">Rose</option>
+              <option value="orange">Orange</option>
+              <option value="teal">Teal</option>
+              <option value="red">Red</option>
+              <option value="slate">Slate</option>
+            </select>
+          </div>
+          <div class="md:col-span-1">
+            <button id="btn-add-policy-code" type="button"
+              class="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition-colors">
+              Add
+            </button>
+          </div>
+        </div>
+
+        <div id="policy-editor-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: REUSABLE COMMENT BANK -->
+    <section id="class-panel-comments" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Add Saved Comment Form -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Save Reusable Comment</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Insert saved prompts in one click from Add Tag or when highlighting student text.</p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label for="cb-new-code" class="block text-xs font-medium text-slate-600 mb-1">Code</label>
+              <select id="cb-new-code" class="w-full px-2.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white"></select>
+            </div>
+            <div class="col-span-2">
+              <label for="cb-new-title" class="block text-xs font-medium text-slate-600 mb-1">Short Label</label>
+              <input id="cb-new-title" type="text" placeholder="e.g. Evaluation link"
+                class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300" />
+            </div>
+          </div>
+
+          <div>
+            <label for="cb-new-model" class="block text-xs font-medium text-slate-600 mb-1">Teacher Guidance</label>
+            <textarea id="cb-new-model" rows="2" placeholder="e.g. Weigh both advantages and drawbacks to reach a justified conclusion."
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300"></textarea>
+          </div>
+
+          <div>
+            <label for="cb-new-action" class="block text-xs font-medium text-slate-600 mb-1">Default Green-Pen Student Action</label>
+            <input id="cb-new-action" type="text" placeholder="e.g. Add a concluding evaluative sentence in green pen."
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300" />
+          </div>
+
+          <button id="btn-add-comment-bank" type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm transition-colors">
+            + Save to Comment Bank
+          </button>
+        </div>
+
+        <!-- Saved Comments List -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Your Saved Comment Bank</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Click "Use in Studio" on any card to load it directly into Mark Work.</p>
+            </div>
+            <label for="cb-filter-code" class="sr-only">Filter comment bank by code</label>
+            <select id="cb-filter-code" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white"></select>
+          </div>
+
+          <div id="comment-bank-list" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 3: STUDENT INTERACTIVE DIRT VIEW                                 -->
   <!-- ===================================================================== -->
   <main id="student-view" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    
-    <!-- Student Welcome & Instructions Banner -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-6 print-shadow-none">
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 mb-6 print-shadow-none">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
         <div>
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 mb-2">
-            <span>JCQ-Safe Coursework Feedback & DIRT Sheet</span>
-          </div>
-          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900" id="sv-header">SPaG & Literacy Feedback</h2>
-          <p class="text-sm text-slate-600 mt-1">
-            Review your teacher's annotations below and complete each <span class="font-bold text-emerald-700">Green-Pen Action Box</span> before copying your improvements into your master Word document.
+          <p id="sv-kicker" class="text-xs font-semibold text-blue-700 mb-1">GCSE SPaG &amp; Literacy Feedback Sheet</p>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900" id="sv-header">SPaG &amp; Literacy Feedback</h2>
+          <p id="sv-subtitle" class="text-sm text-slate-600 mt-1">
+            Review your teacher's tags below and complete each Green-Pen Action Box to strengthen your written response.
           </p>
         </div>
 
-        <!-- Progress Pill -->
-        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 min-w-[180px] text-center">
-          <div class="text-xs font-bold uppercase tracking-wider text-emerald-800">DIRT Progress</div>
-          <div class="text-2xl font-extrabold text-emerald-700 mt-0.5" id="sv-progress-text">0 / 0</div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 min-w-[175px] text-center">
+          <div id="sv-progress-label" class="text-xs font-semibold text-emerald-800">DIRT Progress</div>
+          <div class="text-2xl font-bold text-emerald-700 mt-0.5 tabular-nums" id="sv-progress-text">0 / 0</div>
           <div class="w-full bg-emerald-200 rounded-full h-2 mt-2 overflow-hidden">
             <div id="sv-progress-bar" class="bg-emerald-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
           </div>
         </div>
       </div>
 
-      <!-- Annotated Passage Read-Only for Student -->
       <div class="mt-5">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Your Annotated Submission Extract</h3>
-        <div id="sv-annotated-text" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm sm:text-base leading-relaxed text-slate-800 space-y-3">
-        </div>
+        <h3 class="text-xs font-semibold text-slate-600 mb-2.5">Your Annotated Submission Extract</h3>
+        <div id="sv-annotated-text" class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm sm:text-base leading-relaxed text-slate-800 space-y-3"></div>
       </div>
     </div>
 
-    <!-- Interactive Green-Pen Action Cards -->
     <div class="space-y-4 mb-8">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
-          <span class="w-3 h-3 rounded-full bg-emerald-600"></span>
-          Your Green-Pen Action Checklist
-        </h3>
-        <button onclick="copyStudentImprovements()"
-          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center gap-2 no-print">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
-          <span>Copy My Green-Pen Improvements</span>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h3 class="text-base font-bold text-slate-900">Your Green-Pen Action Checklist</h3>
+        <button id="btn-copy-student-improvements" type="button"
+          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm transition-colors whitespace-nowrap no-print">
+          Copy My Green-Pen Improvements
         </button>
       </div>
 
-      <div id="sv-checklist-container" class="space-y-3.5">
-        <!-- Populated dynamically -->
-      </div>
+      <div id="sv-checklist-container" class="space-y-3.5"></div>
     </div>
 
-    <!-- Full Policy Reference Footer for Students -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm print-shadow-none page-break-inside-avoid">
-      <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">School Marking Policy Reference Key</h4>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5 text-xs">
-        <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200">
-          <span class="font-extrabold text-rose-800 block">SP — Spelling</span>
-          <span class="text-rose-700">Rewrite accurate spelling 3x.</span>
-        </div>
-        <div class="p-2.5 rounded-xl bg-orange-50 border border-orange-200">
-          <span class="font-extrabold text-orange-800 block">P — Punctuation</span>
-          <span class="text-orange-700">Correct punctuation error.</span>
-        </div>
-        <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
-          <span class="font-extrabold text-indigo-800 block">T — Tense</span>
-          <span class="text-indigo-700">Fix verb tense agreement.</span>
-        </div>
-        <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200">
-          <span class="font-extrabold text-purple-800 block">C — Capitals</span>
-          <span class="text-purple-700">Correct capital letters.</span>
-        </div>
-        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-          <span class="font-extrabold text-emerald-800 block">✓✓ — Double Tick</span>
-          <span class="text-emerald-700">Outstanding / model work.</span>
-        </div>
-        <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200">
-          <span class="font-extrabold text-sky-800 block">? — Elaborate</span>
-          <span class="text-sky-700">Extend & explain your point.</span>
-        </div>
-        <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200">
-          <span class="font-extrabold text-teal-800 block">^ — Missing Word</span>
-          <span class="text-teal-700">Insert the missing word.</span>
-        </div>
-        <div class="p-2.5 rounded-xl bg-red-50 border border-red-200">
-          <span class="font-extrabold text-red-800 block">WW — Wrong Word</span>
-          <span class="text-red-700">Replace with accurate word.</span>
-        </div>
-        <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-300">
-          <span class="font-extrabold text-slate-800 block">// — Paragraph</span>
-          <span class="text-slate-700">Start a new paragraph here.</span>
-        </div>
-        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
-          <span class="font-extrabold text-amber-900 block">UP — Upgrade</span>
-          <span class="text-amber-800">Use Tier 3 key vocabulary.</span>
-        </div>
-      </div>
+    <!-- Dynamic Full Policy Reference Footer for Students -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 print-shadow-none page-break-inside-avoid">
+      <h4 class="text-xs font-semibold text-slate-600 mb-3">School Marking Policy Reference Key</h4>
+      <div id="sv-policy-key-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5 text-xs"></div>
     </div>
   </main>
 
-  <script>
-    // =========================================================================
-    // APPLICATION STATE & POLICY STYLING
-    // =========================================================================
-    let appState = {
-      studentName: '',
-      studentEmail: '',
-      unitCode: '',
-      subject: 'Business & Enterprise',
-      rawText: '',
-      items: [], // { id, code, snippet, model, action, studentResponse }
-    };
-
-    let lastGeneratedImageDataUrl = null;
-    let lastGeneratedImageBlob = null;
-
-    const CODE_STYLES = {
-      'SP': {
-        badge: 'bg-rose-100 text-rose-800 border-rose-300',
-        highlight: 'bg-rose-100/90 text-rose-950 border-b-2 border-rose-500 px-1 rounded',
-        canvasBg: '#ffe4e6',
-        canvasBorder: '#f43f5e',
-        canvasText: '#881337',
-        label: 'SP (Spelling)'
-      },
-      'P': {
-        badge: 'bg-orange-100 text-orange-800 border-orange-300',
-        highlight: 'bg-orange-100/90 text-orange-950 border-b-2 border-orange-500 px-1 rounded',
-        canvasBg: '#ffedd5',
-        canvasBorder: '#f97316',
-        canvasText: '#7c2d12',
-        label: 'P (Punctuation)'
-      },
-      'T': {
-        badge: 'bg-indigo-100 text-indigo-800 border-indigo-300',
-        highlight: 'bg-indigo-100/90 text-indigo-950 border-b-2 border-indigo-500 px-1 rounded',
-        canvasBg: '#e0e7ff',
-        canvasBorder: '#6366f1',
-        canvasText: '#312e81',
-        label: 'T (Tense)'
-      },
-      'C': {
-        badge: 'bg-purple-100 text-purple-800 border-purple-300',
-        highlight: 'bg-purple-100/90 text-purple-950 border-b-2 border-purple-500 px-1 rounded',
-        canvasBg: '#f3e8ff',
-        canvasBorder: '#a855f7',
-        canvasText: '#581c87',
-        label: 'C (Capitals)'
-      },
-      'Double Tick': {
-        badge: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-        highlight: 'bg-emerald-100/90 text-emerald-950 border-b-2 border-emerald-500 px-1 rounded',
-        canvasBg: '#d1fae5',
-        canvasBorder: '#10b981',
-        canvasText: '#064e3b',
-        label: '✓✓ (Model Work)'
-      },
-      '?': {
-        badge: 'bg-sky-100 text-sky-800 border-sky-300',
-        highlight: 'bg-sky-100/90 text-sky-950 border-b-2 border-sky-500 px-1 rounded',
-        canvasBg: '#e0f2fe',
-        canvasBorder: '#0ea5e9',
-        canvasText: '#0c4a6e',
-        label: '? (Extend Answer)'
-      },
-      '^': {
-        badge: 'bg-teal-100 text-teal-800 border-teal-300',
-        highlight: 'bg-teal-100/90 text-teal-950 border-b-2 border-teal-500 px-1 rounded',
-        canvasBg: '#ccfbf1',
-        canvasBorder: '#14b8a6',
-        canvasText: '#134e4a',
-        label: '^ (Missing Word)'
-      },
-      'WW': {
-        badge: 'bg-red-100 text-red-800 border-red-300',
-        highlight: 'bg-red-100/90 text-red-950 border-b-2 border-red-500 px-1 rounded',
-        canvasBg: '#fee2e2',
-        canvasBorder: '#ef4444',
-        canvasText: '#7f1d1d',
-        label: 'WW (Wrong Word)'
-      },
-      '//': {
-        badge: 'bg-slate-200 text-slate-800 border-slate-400',
-        highlight: 'bg-slate-200 text-slate-900 border-b-2 border-slate-600 px-1 rounded',
-        canvasBg: '#e2e8f0',
-        canvasBorder: '#475569',
-        canvasText: '#0f172a',
-        label: '// (New Paragraph)'
-      },
-      'UP': {
-        badge: 'bg-amber-100 text-amber-900 border-amber-300',
-        highlight: 'bg-amber-100/90 text-amber-950 border-b-2 border-amber-500 px-1 rounded',
-        canvasBg: '#fef3c7',
-        canvasBorder: '#f59e0b',
-        canvasText: '#78350f',
-        label: 'UP (Tier 3 Vocab)'
-      }
-    };
-
-    const SAMPLE_COSTA_TEXT = `P1 & M1
-
-Costa operates in lots of different countries not just the uk which is when it first started, they have coffee shops in Europe, Asia and other parts of the world. Costa choses busy places to operate like in highstreets shopping centers and airports so it can reach as many customers as possible, so the location helps the brand grow to attract locals and tourists
-
-Costa gets their coffee form warm tropical climates around the world like Brazil and Columbia it imports them in as coffee cannot grow beans in the uk so instead it is easier to just import them the beans that costa uses are from rainforest alliance certified farms to make sure the coffee is grown sustainably and farmers that do the work are treated fairly
-
-Costa has many competitors in the field both in the uk and around the world its biggest global rival is Starbucks which also has thousands of stores worldwide and carries a very strong brand image in uk and Europe. costa competes with other coffee chains like cafe Nero and Greggs which sell affordable and takeaway coffee too alongside these larger companies' costa must compete with small local independent cafes that offer a more personal atmosphere.
-
-Businesses like costa expand into other countries so that they can get a larger customer base and increase their sales and profits. Operating in many countries also reduces the risk of sales slowing down in one country for reasons like the economy is weak, so strong sales in other countries make up for that loss and balance it all out. In addition to this growing internationally allows businesses to buy supplies in larger amounts and build a stronger brand`;
-
-    // =========================================================================
-    // INITIALIZATION & URL HASH HYDRATION
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      // Check if opened via a student feedback link (#feedback=...)
-      if (window.location.hash && window.location.hash.startsWith('#feedback=')) {
-        try {
-          const encoded = window.location.hash.replace('#feedback=', '');
-          const decodedJson = decodeURIComponent(escape(atob(encoded)));
-          const parsed = JSON.parse(decodedJson);
-          if (parsed && parsed.rawText) {
-            appState = parsed;
-            hydrateTeacherInputs();
-            renderAll();
-            switchMode('student');
-            showToast('Loaded your personal SPaG & Literacy Feedback Sheet!');
-            return;
-          }
-        } catch (e) {
-          console.error('Failed to parse URL feedback payload:', e);
-        }
-      }
-
-      // Default: Pre-load Costa sample so teacher can test immediately
-      loadSampleCosta(false);
-    });
-
-    function hydrateTeacherInputs() {
-      document.getElementById('input-student-name').value = appState.studentName || '';
-      document.getElementById('input-student-email').value = appState.studentEmail || '';
-      document.getElementById('input-unit-code').value = appState.unitCode || '';
-      document.getElementById('input-subject').value = appState.subject || 'Business & Enterprise';
-      document.getElementById('input-student-text').value = appState.rawText || '';
-    }
-
-    function syncState() {
-      appState.studentName = document.getElementById('input-student-name').value.trim();
-      appState.studentEmail = document.getElementById('input-student-email').value.trim();
-      appState.unitCode = document.getElementById('input-unit-code').value.trim();
-      appState.subject = document.getElementById('input-subject').value;
-      appState.rawText = document.getElementById('input-student-text').value;
-      renderAll();
-    }
-
-    function loadSampleCosta(notify = true) {
-      appState.studentName = 'Jordan Ellis';
-      appState.studentEmail = 'j.ellis@school.org.uk';
-      appState.unitCode = 'Unit 1 - P1 & M1';
-      appState.subject = 'Business & Enterprise';
-      appState.rawText = SAMPLE_COSTA_TEXT;
-      hydrateTeacherInputs();
-      autoAnalyseText(false);
-      if (notify) showToast('Loaded Costa P1 & M1 sample & applied SPaG policy!');
-    }
-
-    function clearAll() {
-      appState = {
-        studentName: '',
-        studentEmail: '',
-        unitCode: '',
-        subject: 'Business & Enterprise',
-        rawText: '',
-        items: []
-      };
-      hydrateTeacherInputs();
-      renderAll();
-      showToast('Cleared workspace');
-    }
-
-    // =========================================================================
-    // RULE-BASED SPaG & TIER 3 VOCABULARY ANALYSER
-    // =========================================================================
-    function autoAnalyseText(notify = true) {
-      const text = document.getElementById('input-student-text').value;
-      if (!text.trim()) {
-        showToast('Please paste student text first!');
-        return;
-      }
-      appState.rawText = text;
-      const detected = [];
-      let idCounter = 1;
-
-      const rules = [
-        // Spelling (SP)
-        { regex: /\bColumbia\b/g, code: 'SP', model: 'Colombia (South American country)', action: 'Rewrite "Colombia" 3x in green pen.' },
-        { regex: /\bchoses\b/gi, code: 'SP', model: 'chooses', action: 'Rewrite "chooses" 3x in green pen.' },
-        { regex: /\bhighstreets\b/gi, code: 'SP', model: 'high streets (two words)', action: 'Rewrite "high streets" 3x in green pen.' },
-        { regex: /\bcenters\b/gi, code: 'SP', model: 'centres (UK spelling)', action: 'Rewrite "centres" 3x in green pen.' },
-        { regex: /\brecieve\b/gi, code: 'SP', model: 'receive', action: 'Rewrite "receive" 3x in green pen.' },
-        { regex: /\benviroment\b/gi, code: 'SP', model: 'environment', action: 'Rewrite "environment" 3x in green pen.' },
-        { regex: /\bbuisness\b/gi, code: 'SP', model: 'business', action: 'Rewrite "business" 3x in green pen.' },
-
-        // Wrong Word (WW)
-        { regex: /\bwhich is when it first started\b/gi, code: 'WW', model: 'which is where it first started', action: 'Replace "when" (time) with "where" (place) in green pen.' },
-        { regex: /\bcoffee form warm\b/gi, code: 'WW', model: 'coffee from warm', action: 'Replace "form" with "from" in green pen.' },
-        { regex: /\btheir\s+are\b/gi, code: 'WW', model: 'there are', action: 'Replace "their" with "there" in green pen.' },
-
-        // Capitalisation (C)
-        { regex: /\buk\b/g, code: 'C', model: 'UK (acronym requires capitals)', action: 'Capitalise "UK" throughout your work.' },
-        { regex: /\bcosta\b/g, code: 'C', model: 'Costa (proper noun / brand)', action: 'Capitalise "Costa" throughout your work.' },
-        { regex: /\brainforest alliance\b/g, code: 'C', model: 'Rainforest Alliance', action: 'Capitalise proper noun "Rainforest Alliance".' },
-        { regex: /\bcafe Nero\b/g, code: 'C', model: 'Caffè Nero', action: 'Capitalise brand name "Caffè Nero".' },
-
-        // Punctuation (P)
-        { regex: /\bcompanies'\b/g, code: 'P', model: 'companies, (comma needed, not possessive apostrophe)', action: 'Replace the apostrophe with a comma after "companies".' },
-        { regex: /\battract locals and tourists\b/gi, code: 'P', model: 'attract locals and tourists. (Full stop needed)', action: 'Add full stops to split up long run-on sentences in Paragraphs 1–3.' },
-
-        // Tier 3 Vocabulary Upgrade (UP)
-        { regex: /\bget a larger customer base\b/gi, code: 'UP', model: 'achieve market expansion / increase market share', action: 'Upgrade phrase using Tier 3 Business terminology ("market expansion").' },
-        { regex: /\bbuy supplies in larger amounts\b/gi, code: 'UP', model: 'benefit from purchasing economies of scale (bulk buying)', action: 'Upgrade to Tier 3 term "economies of scale" in green pen.' },
-        { regex: /\bways of making money\b/gi, code: 'UP', model: 'revenue streams / diversifying income', action: 'Upgrade to Tier 3 term "revenue streams" in green pen.' },
-
-        // Extension (?)
-        { regex: /\bbuild a stronger brand\b/gi, code: '?', model: 'How does a stronger global brand benefit Costa financially (e.g., customer loyalty, premium pricing)?', action: 'Extend this sentence using "which leads to..." in green pen.' },
-
-        // Double Tick (Model Work)
-        { regex: /\bCosta has many competitors in the field\b/gi, code: 'Double Tick', model: 'Strong multi-tier competitor comparison (global rivals, high-street chains, and independent cafés).', action: 'Model standard achieved — keep this structure for M1!' }
-      ];
-
-      rules.forEach(rule => {
-        const match = text.match(rule.regex);
-        if (match && match.length > 0) {
-          // Deduplicate identical snippet+code pairs so the action list remains focused
-          const snippetText = match[0];
-          const alreadyExists = detected.some(d => d.code === rule.code && d.snippet.toLowerCase() === snippetText.toLowerCase());
-          if (!alreadyExists) {
-            detected.push({
-              id: 'item-' + (idCounter++),
-              code: rule.code,
-              snippet: snippetText,
-              model: rule.model,
-              action: rule.action,
-              studentResponse: ''
-            });
-          }
-        }
-      });
-
-      appState.items = detected;
-      renderAll();
-      if (notify) {
-        showToast(`Found ${detected.length} SPaG & literacy feedback points!`);
-      }
-    }
-
-    function addManualItem() {
-      const code = document.getElementById('manual-code').value;
-      const snippet = document.getElementById('manual-snippet').value.trim();
-      const model = document.getElementById('manual-model').value.trim();
-      const action = document.getElementById('manual-action').value.trim();
-
-      if (!snippet || !model) {
-        showToast('Please enter both the text snippet and teacher guidance.');
-        return;
-      }
-
-      appState.items.push({
-        id: 'item-' + Date.now(),
-        code,
-        snippet,
-        model,
-        action: action || 'Complete correction in green pen.',
-        studentResponse: ''
-      });
-
-      document.getElementById('manual-snippet').value = '';
-      document.getElementById('manual-model').value = '';
-      document.getElementById('manual-action').value = '';
-
-      renderAll();
-      showToast(`Added [${code}] feedback point!`);
-    }
-
-    function removeItem(id) {
-      appState.items = appState.items.filter(item => item.id !== id);
-      renderAll();
-    }
-
-    // =========================================================================
-    // RENDERING ENGINE (ANNOTATED TEXT, TABLE & STUDENT VIEW)
-    // =========================================================================
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function buildAnnotatedHtml(rawText, items) {
-      if (!rawText || !rawText.trim()) {
-        return `<p class="text-slate-400 italic text-sm">No student text entered yet.</p>`;
-      }
-
-      const paragraphs = rawText.split(/\n+/);
-      return paragraphs.map(para => {
-        let html = escapeHtml(para);
-
-        // Sort items by snippet length descending so longer phrases highlight cleanly first
-        const sortedItems = [...items].sort((a, b) => b.snippet.length - a.snippet.length);
-
-        sortedItems.forEach(item => {
-          const escapedSnippet = escapeHtml(item.snippet);
-          if (!escapedSnippet) return;
-          const style = CODE_STYLES[item.code] || CODE_STYLES['SP'];
-          const displayCode = item.code === 'Double Tick' ? '✓✓' : item.code;
-
-          // Match first occurrence in paragraph safely (avoiding replacing inside already-injected tags)
-          const safeRegex = new RegExp(`(?![^<]*>)(${escapedSnippet.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'i');
-          html = html.replace(safeRegex, (matched) => {
-            return `<span class="${style.highlight} inline-block my-0.5" title="${escapeHtml(item.model)}">${matched} <sup class="font-extrabold text-[10px] px-1 py-0.2 rounded ${style.badge} ml-0.5">[${displayCode}]</sup></span>`;
-          });
-        });
-
-        return `<p>${html}</p>`;
-      }).join('');
-    }
-
-    function renderAll() {
-      // Update Header Metadata
-      const studentDisplay = appState.studentName || 'Unnamed Student';
-      const unitDisplay = appState.unitCode || 'Coursework Draft';
-      const todayStr = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-      document.getElementById('preview-unit-badge').textContent = `${appState.subject} • ${unitDisplay}`;
-      document.getElementById('preview-date-badge').textContent = `• ${todayStr}`;
-      document.getElementById('preview-student-title').textContent = `${studentDisplay} — SPaG & Literacy Feedback`;
-      document.getElementById('dispatch-header-text').textContent = appState.studentEmail
-        ? `Ready to send highlighted image to ${studentDisplay} (${appState.studentEmail})`
-        : `Ready to generate highlighted image for ${studentDisplay}`;
-
-      // Update Stats
-      const doubleTicks = appState.items.filter(i => i.code === 'Double Tick').length;
-      const actionItems = appState.items.length - doubleTicks;
-      document.getElementById('stat-total-flags').textContent = `${actionItems} Action Target${actionItems === 1 ? '' : 's'}`;
-      document.getElementById('stat-double-ticks').textContent = `${doubleTicks} Double Tick${doubleTicks === 1 ? '' : 's'}`;
-
-      // Render Annotated Passage (Teacher & Student Views)
-      const annotatedHtml = buildAnnotatedHtml(appState.rawText, appState.items);
-      document.getElementById('annotated-text-container').innerHTML = annotatedHtml;
-      document.getElementById('sv-annotated-text').innerHTML = annotatedHtml;
-
-      // Render Embedded Actions List Inside the Exportable Card Image
-      const cardActionsList = document.getElementById('card-image-actions-list');
-      if (appState.items.length === 0) {
-        cardActionsList.innerHTML = `<p class="text-slate-400 italic">No feedback targets added yet.</p>`;
-      } else {
-        cardActionsList.innerHTML = appState.items.map(item => {
-          const style = CODE_STYLES[item.code] || CODE_STYLES['SP'];
-          const displayCode = item.code === 'Double Tick' ? '✓✓' : item.code;
-          return `
-            <div class="flex flex-wrap items-baseline gap-1.5 py-1 px-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
-              <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[11px] font-extrabold border ${style.badge}">${displayCode}</span>
-              <span class="font-bold text-slate-900">"${escapeHtml(item.snippet)}"</span>
-              <span class="text-slate-500">&rarr;</span>
-              <span class="text-slate-700">${escapeHtml(item.model)}</span>
-              <span class="font-semibold text-emerald-800 ml-auto">[Action: ${escapeHtml(item.action)}]</span>
-            </div>
-          `;
-        }).join('');
-      }
-
-      // Render Teacher Action Table
-      const tbody = document.getElementById('feedback-table-body');
-      if (appState.items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400 text-xs">No SPaG or literacy targets added yet.</td></tr>`;
-      } else {
-        tbody.innerHTML = appState.items.map(item => {
-          const style = CODE_STYLES[item.code] || CODE_STYLES['SP'];
-          const displayCode = item.code === 'Double Tick' ? '✓✓' : item.code;
-          return `
-            <tr class="hover:bg-slate-50/80 transition-colors">
-              <td class="py-3 px-3 align-top whitespace-nowrap">
-                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-extrabold border ${style.badge}">
-                  ${displayCode}
-                </span>
-              </td>
-              <td class="py-3 px-3 align-top font-medium text-slate-800 max-w-[160px] break-words">
-                "${escapeHtml(item.snippet)}"
-              </td>
-              <td class="py-3 px-3 align-top text-slate-700">
-                ${escapeHtml(item.model)}
-              </td>
-              <td class="py-3 px-3 align-top font-medium text-emerald-800">
-                ${escapeHtml(item.action)}
-              </td>
-              <td class="py-3 px-2 align-top text-right no-print">
-                <button onclick="removeItem('${item.id}')" title="Remove item"
-                  class="text-slate-400 hover:text-rose-600 p-1 rounded-lg transition-colors">
-                  ✕
-                </button>
-              </td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      // Render Student Interactive DIRT View
-      renderStudentView();
-    }
-
-    function renderStudentView() {
-      const studentDisplay = appState.studentName || 'Student';
-      const unitDisplay = appState.unitCode || 'Coursework';
-      document.getElementById('sv-header').textContent = `${studentDisplay} — ${unitDisplay} Feedback`;
-
-      const container = document.getElementById('sv-checklist-container');
-      const actionableItems = appState.items.filter(i => i.code !== 'Double Tick');
-      const doubleTickItems = appState.items.filter(i => i.code === 'Double Tick');
-
-      // Calculate progress
-      const completedCount = actionableItems.filter(i => i.studentResponse && i.studentResponse.trim().length > 0).length;
-      const totalCount = actionableItems.length;
-      const pct = totalCount === 0 ? 100 : Math.round((completedCount / totalCount) * 100);
-      document.getElementById('sv-progress-text').textContent = `${completedCount} / ${totalCount}`;
-      document.getElementById('sv-progress-bar').style.width = `${pct}%`;
-
-      if (appState.items.length === 0) {
-        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">No feedback items loaded yet. Switch to Teacher Studio to mark work first.</div>`;
-        return;
-      }
-
-      let html = '';
-
-      // Show Double Ticks first as positive reinforcement
-      doubleTickItems.forEach(item => {
-        html += `
-          <div class="bg-emerald-50/80 rounded-2xl border border-emerald-200 p-4 flex items-start gap-3.5">
-            <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-extrabold flex items-center justify-center shrink-0 text-sm shadow-sm">
-              ✓✓
-            </div>
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">Model Standard Achieved</span>
-              </div>
-              <p class="text-sm font-semibold text-slate-900 mt-0.5">"${escapeHtml(item.snippet)}"</p>
-              <p class="text-xs sm:text-sm text-emerald-900 mt-1">${escapeHtml(item.model)}</p>
-            </div>
-          </div>
-        `;
-      });
-
-      // Render Green-Pen Interactive Action Cards
-      actionableItems.forEach((item, idx) => {
-        const style = CODE_STYLES[item.code] || CODE_STYLES['SP'];
-        const isDone = item.studentResponse && item.studentResponse.trim().length > 0;
-        html += `
-          <div class="bg-white rounded-2xl border ${isDone ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-slate-200'} p-5 shadow-sm transition-all">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-md text-xs font-extrabold border ${style.badge}">
-                  ${style.label}
-                </span>
-                <span class="text-xs font-bold text-slate-400">Target #${idx + 1}</span>
-              </div>
-              <span class="text-xs font-bold ${isDone ? 'text-emerald-700' : 'text-amber-700'}">
-                ${isDone ? '✓ Green-Pen Response Recorded' : '● Action Required'}
-              </span>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm mb-3">
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">Original Extract</span>
-                <span class="font-medium text-slate-800">"${escapeHtml(item.snippet)}"</span>
-              </div>
-              <div class="p-3 rounded-xl bg-blue-50/50 border border-blue-100">
-                <span class="block text-[11px] font-bold uppercase tracking-wider text-blue-600 mb-0.5">Teacher Model / Guidance</span>
-                <span class="font-medium text-slate-800">${escapeHtml(item.model)}</span>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-emerald-800 mb-1.5">
-                Green-Pen Student Action: ${escapeHtml(item.action)}
-              </label>
-              <textarea rows="2"
-                oninput="updateStudentResponse('${item.id}', this.value)"
-                placeholder="Type your green-pen correction / upgraded Tier 3 sentence here..."
-                class="w-full p-3 text-sm font-medium text-emerald-900 bg-emerald-50/40 rounded-xl border-2 border-emerald-500/70 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white placeholder-emerald-700/40">${escapeHtml(item.studentResponse || '')}</textarea>
-            </div>
-          </div>
-        `;
-      });
-
-      container.innerHTML = html;
-    }
-
-    function updateStudentResponse(id, val) {
-      const target = appState.items.find(i => i.id === id);
-      if (target) {
-        target.studentResponse = val;
-        // Update progress bar without re-rendering textarea focus
-        const actionableItems = appState.items.filter(i => i.code !== 'Double Tick');
-        const completedCount = actionableItems.filter(i => i.studentResponse && i.studentResponse.trim().length > 0).length;
-        const totalCount = actionableItems.length;
-        const pct = totalCount === 0 ? 100 : Math.round((completedCount / totalCount) * 100);
-        document.getElementById('sv-progress-text').textContent = `${completedCount} / ${totalCount}`;
-        document.getElementById('sv-progress-bar').style.width = `${pct}%`;
-      }
-    }
-
-    // =========================================================================
-    // PNG IMAGE RENDERING ENGINE (html2canvas + NATIVE HTML5 CANVAS FALLBACK)
-    // =========================================================================
-    async function generateFeedbackPng() {
-      const cardEl = document.getElementById('feedbackCardForImage');
-
-      // Attempt high-DPI DOM capture via html2canvas first
-      if (typeof window.html2canvas === 'function' && cardEl) {
-        try {
-          const canvas = await window.html2canvas(cardEl, {
-            scale: 2,
-            backgroundColor: '#ffffff',
-            useCORS: true,
-            logging: false
-          });
-          const dataUrl = canvas.toDataURL('image/png');
-          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-          if (dataUrl && blob) {
-            lastGeneratedImageDataUrl = dataUrl;
-            lastGeneratedImageBlob = blob;
-            return { dataUrl, blob };
-          }
-        } catch (err) {
-          console.warn('html2canvas fallback triggered:', err);
-        }
-      }
-
-      // Pure HTML5 Canvas Fallback Renderer (guarantees PNG generation even offline/sandboxed)
-      return renderFallbackCanvasPng();
-    }
-
-    function renderFallbackCanvasPng() {
-      const scale = 2;
-      const width = 860;
-      const padding = 36;
-      const contentWidth = width - padding * 2;
-
-      // Measure height first on an offscreen canvas
-      const measureCanvas = document.createElement('canvas');
-      const mCtx = measureCanvas.getContext('2d');
-
-      const studentDisplay = appState.studentName || 'Student';
-      const unitDisplay = appState.unitCode || 'Coursework Draft';
-      const paragraphs = (appState.rawText || '').split(/\n+/).filter(p => p.trim().length > 0);
-
-      // Build token stream with highlight metadata
-      const sortedItems = [...appState.items].sort((a, b) => b.snippet.length - a.snippet.length);
-
-      function tokenizeParagraph(paraText) {
-        let segments = [{ text: paraText, item: null }];
-        sortedItems.forEach(item => {
-          if (!item.snippet) return;
-          const nextSegments = [];
-          segments.forEach(seg => {
-            if (seg.item) {
-              nextSegments.push(seg);
-              return;
-            }
-            const idx = seg.text.toLowerCase().indexOf(item.snippet.toLowerCase());
-            if (idx !== -1) {
-              if (idx > 0) nextSegments.push({ text: seg.text.slice(0, idx), item: null });
-              nextSegments.push({ text: seg.text.slice(idx, idx + item.snippet.length), item });
-              if (idx + item.snippet.length < seg.text.length) {
-                nextSegments.push({ text: seg.text.slice(idx + item.snippet.length), item: null });
-              }
-            } else {
-              nextSegments.push(seg);
-            }
-          });
-          segments = nextSegments;
-        });
-
-        // Split segments into word tokens preserving highlight state
-        const words = [];
-        segments.forEach(seg => {
-          const parts = seg.text.split(/(\s+)/);
-          parts.forEach((part, pIdx) => {
-            if (!part) return;
-            const isLastWordOfHighlight = seg.item && pIdx === parts.length - 1;
-            words.push({
-              text: part,
-              item: seg.item,
-              badge: isLastWordOfHighlight ? (seg.item.code === 'Double Tick' ? '✓✓' : seg.item.code) : null
-            });
-          });
-        });
-        return words;
-      }
-
-      // Lay out lines
-      mCtx.font = '15px Inter, sans-serif';
-      const lineHeight = 28;
-      const laidOutParagraphs = paragraphs.map(para => {
-        const tokens = tokenizeParagraph(para);
-        const lines = [];
-        let currentLine = [];
-        let currentX = 0;
-
-        tokens.forEach(tok => {
-          mCtx.font = tok.item ? '600 15px Inter, sans-serif' : '400 15px Inter, sans-serif';
-          const textW = mCtx.measureText(tok.text).width;
-          const badgeW = tok.badge ? (mCtx.measureText(`[${tok.badge}]`).width + 10) : 0;
-          const totalW = textW + badgeW;
-
-          if (currentX + totalW > contentWidth && currentLine.length > 0 && tok.text.trim() !== '') {
-            lines.push(currentLine);
-            currentLine = [];
-            currentX = 0;
-          }
-          currentLine.push({ ...tok, width: textW, badgeWidth: badgeW });
-          currentX += totalW;
-        });
-        if (currentLine.length > 0) lines.push(currentLine);
-        return lines;
-      });
-
-      const headerHeight = 96;
-      const bodyHeight = laidOutParagraphs.reduce((acc, lines) => acc + lines.length * lineHeight + 16, 20);
-      const actionsHeight = Math.max(60, appState.items.length * 32 + 54);
-      const footerHeight = 48;
-      const totalHeight = headerHeight + bodyHeight + actionsHeight + footerHeight + padding;
-
-      const canvas = document.createElement('canvas');
-      canvas.width = width * scale;
-      canvas.height = totalHeight * scale;
-      const ctx = canvas.getContext('2d');
-      ctx.scale(scale, scale);
-
-      // White background & outer border
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, width, totalHeight);
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(1, 1, width - 2, totalHeight - 2);
-
-      // Header Banner
-      ctx.fillStyle = '#2563eb';
-      ctx.font = '700 11px Inter, sans-serif';
-      ctx.fillText(`${appState.subject.toUpperCase()}  •  ${unitDisplay.toUpperCase()}`, padding, padding + 14);
-
-      ctx.fillStyle = '#0f172a';
-      ctx.font = '800 20px Inter, sans-serif';
-      ctx.fillText(`${studentDisplay} — SPaG & Literacy Feedback`, padding, padding + 40);
-
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(padding, headerHeight);
-      ctx.lineTo(width - padding, headerHeight);
-      ctx.stroke();
-
-      // Draw Highlighted Paragraphs
-      let cursorY = headerHeight + 28;
-      laidOutParagraphs.forEach(lines => {
-        lines.forEach(line => {
-          let cursorX = padding;
-          line.forEach(tok => {
-            if (tok.item && tok.text.trim() !== '') {
-              const style = CODE_STYLES[tok.item.code] || CODE_STYLES['SP'];
-              ctx.fillStyle = style.canvasBg;
-              ctx.fillRect(cursorX - 2, cursorY - 16, tok.width + 4, 22);
-              ctx.fillStyle = style.canvasBorder;
-              ctx.fillRect(cursorX - 2, cursorY + 4, tok.width + 4, 2);
-              ctx.fillStyle = style.canvasText;
-              ctx.font = '600 15px Inter, sans-serif';
-            } else {
-              ctx.fillStyle = '#1e293b';
-              ctx.font = '400 15px Inter, sans-serif';
-            }
-            ctx.fillText(tok.text, cursorX, cursorY);
-            cursorX += tok.width;
-
-            if (tok.badge) {
-              const style = CODE_STYLES[tok.item.code] || CODE_STYLES['SP'];
-              ctx.fillStyle = style.canvasBg;
-              ctx.fillRect(cursorX + 2, cursorY - 14, tok.badgeWidth - 4, 17);
-              ctx.strokeStyle = style.canvasBorder;
-              ctx.lineWidth = 1;
-              ctx.strokeRect(cursorX + 2, cursorY - 14, tok.badgeWidth - 4, 17);
-              ctx.fillStyle = style.canvasText;
-              ctx.font = '800 10px Inter, sans-serif';
-              ctx.fillText(`[${tok.badge}]`, cursorX + 5, cursorY - 2);
-              cursorX += tok.badgeWidth;
-            }
-          });
-          cursorY += lineHeight;
-        });
-        cursorY += 14;
-      });
-
-      // Draw Green-Pen DIRT Actions Section
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.beginPath();
-      ctx.moveTo(padding, cursorY);
-      ctx.lineTo(width - padding, cursorY);
-      ctx.stroke();
-      cursorY += 22;
-
-      ctx.fillStyle = '#065f46';
-      ctx.font = '800 12px Inter, sans-serif';
-      ctx.fillText('GREEN-PEN DIRT ACTIONS (COMPLETE BEFORE UPDATING YOUR WORD DOCUMENT)', padding, cursorY);
-      cursorY += 20;
-
-      appState.items.forEach(item => {
-        const style = CODE_STYLES[item.code] || CODE_STYLES['SP'];
-        const codeText = item.code === 'Double Tick' ? '✓✓' : item.code;
-        ctx.fillStyle = style.canvasBg;
-        ctx.fillRect(padding, cursorY - 13, 36, 18);
-        ctx.fillStyle = style.canvasText;
-        ctx.font = '800 11px Inter, sans-serif';
-        ctx.fillText(codeText, padding + 6, cursorY);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '600 12px Inter, sans-serif';
-        const lineText = `"${item.snippet}"  →  ${item.model}  [Action: ${item.action}]`;
-        ctx.fillText(lineText.slice(0, 105) + (lineText.length > 105 ? '...' : ''), padding + 44, cursorY);
-        cursorY += 26;
-      });
-
-      const dataUrl = canvas.toDataURL('image/png');
-      const byteString = atob(dataUrl.split(',')[1]);
-      const ab = new ArrayBuffer(byteString.length);
-      const ia = new Uint8Array(ab);
-      for (let i = 0; i < byteString.length; i++) ia[i] = byteString.charCodeAt(i);
-      const blob = new Blob([ab], { type: 'image/png' });
-
-      lastGeneratedImageDataUrl = dataUrl;
-      lastGeneratedImageBlob = blob;
-      return { dataUrl, blob };
-    }
-
-    async function copyFeedbackImageToClipboard() {
-      try {
-        if (!lastGeneratedImageBlob) {
-          await generateFeedbackPng();
-        }
-        if (navigator.clipboard && window.ClipboardItem && lastGeneratedImageBlob) {
-          await navigator.clipboard.write([
-            new ClipboardItem({ 'image/png': lastGeneratedImageBlob })
-          ]);
-          showToast('Highlighted feedback image copied! Press Ctrl+V inside your Outlook email.');
-          return;
-        }
-      } catch (err) {
-        console.warn('ClipboardItem image write blocked by iframe permissions:', err);
-      }
-      showToast('Right-click the image preview below and click "Copy image" (or click Download PNG).');
-    }
-
-    async function quickCopyImageDirectly() {
-      showToast('Generating highlighted PNG image...');
-      await generateFeedbackPng();
-      await copyFeedbackImageToClipboard();
-    }
-
-    async function downloadFeedbackImage() {
-      if (!lastGeneratedImageDataUrl) {
-        await generateFeedbackPng();
-      }
-      const safeStudent = (appState.studentName || 'Student').replace(/[^a-z0-9]/gi, '_');
-      const safeUnit = (appState.unitCode || 'Coursework').replace(/[^a-z0-9]/gi, '_');
-      const link = document.createElement('a');
-      link.download = `${safeStudent}_${safeUnit}_SPaG_Feedback.png`;
-      link.href = lastGeneratedImageDataUrl;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      showToast('Downloaded highlighted SPaG feedback PNG image!');
-    }
-
-    // =========================================================================
-    // MODE SWITCHING, EMAIL GENERATION & SHAREABLE URL HASH
-    // =========================================================================
-    function switchMode(mode) {
-      const teacherView = document.getElementById('teacher-view');
-      const studentView = document.getElementById('student-view');
-      const btnTeacher = document.getElementById('btn-teacher-mode');
-      const btnStudent = document.getElementById('btn-student-mode');
-
-      if (mode === 'student') {
-        teacherView.classList.add('hidden');
-        studentView.classList.remove('hidden');
-        btnStudent.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-emerald-600 text-white shadow-sm flex items-center gap-1.5';
-        btnTeacher.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white flex items-center gap-1.5';
-        renderStudentView();
-      } else {
-        studentView.classList.add('hidden');
-        teacherView.classList.remove('hidden');
-        btnTeacher.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-blue-600 text-white shadow-sm flex items-center gap-1.5';
-        btnStudent.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white flex items-center gap-1.5';
-      }
-    }
-
-    function generateShareUrl() {
-      const payload = JSON.stringify(appState);
-      const base64 = btoa(unescape(encodeURIComponent(payload)));
-      const baseUrl = window.location.href.split('#')[0];
-      return `${baseUrl}#feedback=${base64}`;
-    }
-
-    function copyShareableLink() {
-      const url = generateShareUrl();
-      copyTextToClipboard(url, 'Interactive Student Feedback Link copied to clipboard!');
-    }
-
-    function buildEmailPayload() {
-      const email = appState.studentEmail || '';
-      const studentName = appState.studentName || 'Student';
-      const unit = appState.unitCode || 'Coursework';
-      const shareUrl = generateShareUrl();
-
-      const subject = `${unit} — SPaG & Literacy Feedback (${studentName})`;
-
-      const bodyLines = [
-        `Hi ${studentName},`,
-        ``,
-        `Please see the highlighted SPaG & Literacy feedback image pasted/attached below for your ${unit} (${appState.subject}) draft.`,
-        ``,
-        `To keep your master coursework document clean for the exam board, please review each highlighted tag (SP, P, T, C, WW, UP, ?, ✓✓) and complete your green-pen actions before updating your Word document.`,
-        ``,
-        `Interactive Green-Pen DIRT Checklist Link:`,
-        shareUrl
-      ];
-
-      const body = bodyLines.join('\n');
-      return { email, subject, body };
-    }
-
-    async function openEmailModal() {
-      const { email, subject, body } = buildEmailPayload();
-
-      // Populate live preview fields
-      document.getElementById('modal-email-to').textContent = email || '(No student email entered — add one on the left or paste in Outlook)';
-      document.getElementById('modal-email-subject').textContent = subject;
-      document.getElementById('modal-email-body').textContent = body;
-
-      // Wire up Outlook Web (Office 365 deeplink)
-      const outlookUrl = `https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(email)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      document.getElementById('link-outlook-web').href = outlookUrl;
-
-      // Wire up Gmail Web compose link
-      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      document.getElementById('link-gmail-web').href = gmailUrl;
-
-      // Wire up native mailto anchor
-      const shortMailtoBody = `Hi ${appState.studentName || 'Student'},\n\nPlease review your highlighted SPaG & Literacy feedback image attached/pasted in this email and complete your green-pen actions before updating your Word document.`;
-      const mailtoUrl = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(shortMailtoBody)}`;
-      document.getElementById('link-mailto-native').href = mailtoUrl;
-
-      // Show modal & generate crisp PNG image preview
-      const modal = document.getElementById('email-modal');
-      const loadingEl = document.getElementById('modal-image-loading');
-      const wrapperEl = document.getElementById('modal-image-wrapper');
-      const imgEl = document.getElementById('modal-generated-img');
-
-      loadingEl.classList.remove('hidden');
-      wrapperEl.classList.add('hidden');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      const { dataUrl } = await generateFeedbackPng();
-      imgEl.src = dataUrl;
-      loadingEl.classList.add('hidden');
-      wrapperEl.classList.remove('hidden');
-    }
-
-    function closeEmailModal() {
-      const modal = document.getElementById('email-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function copyField(elementId, toastMsg) {
-      const text = document.getElementById(elementId).textContent;
-      copyTextToClipboard(text, toastMsg);
-    }
-
-    function copyFullEmailPackage() {
-      const { email, subject, body } = buildEmailPayload();
-      const fullText = `To: ${email}\nSubject: ${subject}\n\n${body}`;
-      copyTextToClipboard(fullText, 'Copied To, Subject & full feedback email to clipboard!');
-    }
-
-    function copyStudentImprovements() {
-      const actionableItems = appState.items.filter(i => i.code !== 'Double Tick');
-      const lines = [
-        `${appState.studentName || 'Student'} — ${appState.unitCode || 'Coursework'} Green-Pen DIRT Evidence`,
-        `====================================================================`
-      ];
-
-      actionableItems.forEach((item, idx) => {
-        lines.push(`${idx + 1}. [${item.code}] Original: "${item.snippet}"`);
-        lines.push(`   Green-Pen Improvement: ${item.studentResponse.trim() || '(Not yet completed)'}`);
-        lines.push(``);
-      });
-
-      copyTextToClipboard(lines.join('\n'), 'Copied your green-pen improvements! Paste into your Word doc or OneNote.');
-    }
-
-    function copyTextToClipboard(text, successMsg) {
-      const tempInput = document.createElement('textarea');
-      tempInput.value = text;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      try {
-        document.execCommand('copy');
-        showToast(successMsg);
-      } catch (err) {
-        showToast('Unable to copy automatically — please copy manually.');
-      }
-      document.body.removeChild(tempInput);
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-message').textContent = msg;
-      toast.classList.remove('translate-y-20', 'opacity-0');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        toast.classList.add('translate-y-20', 'opacity-0');
-      }, 3200);
-    }
-  </script>
+  <script type="module" src="/app.js"></script>
 </body>
 </html>

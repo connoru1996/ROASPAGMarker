@@ -930,6 +930,14 @@
               <button id="btn-dismiss-import" type="button" aria-label="Dismiss import notice" class="text-emerald-700 hover:text-emerald-950 font-bold shrink-0">✕</button>
             </div>
 
+            <div id="analysis-error-banner" role="alert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-2">
+              <p id="analysis-error-text" class="font-medium"></p>
+              <button id="btn-fallback-local-scan" type="button"
+                class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-100 text-rose-800 border border-rose-300 font-semibold text-xs transition-colors">
+                Run Quick Scan Instead
+              </button>
+            </div>
+
             <textarea id="input-student-text" rows="10"
               placeholder="Paste the student's work here, drop .docx / .pdf / .txt files, or scan a handwritten exercise book photo above..."
               class="w-full p-3.5 text-sm leading-relaxed rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
@@ -937,14 +945,6 @@
             <div class="flex items-center justify-between text-xs text-slate-500 tabular-nums">
               <span id="draft-word-stats">0 words · 0 paragraphs</span>
               <span id="draft-footer-note">Read-only import · original file untouched</span>
-            </div>
-
-            <div id="analysis-error-banner" role="alert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-2">
-              <p id="analysis-error-text" class="font-medium"></p>
-              <button id="btn-fallback-local-scan" type="button"
-                class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-100 text-rose-800 border border-rose-300 font-semibold text-xs transition-colors">
-                Run Quick Scan Instead
-              </button>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -1501,6 +1501,6 @@
     </div>
   </main>
 
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="/app.js?v=20261130"></script>
 </body>
 </html>

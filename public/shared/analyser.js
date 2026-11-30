@@ -819,3 +819,47 @@ export function analyseDraftLocally(text, subject = 'Business & Enterprise', key
   // Cap at 18 highest-impact points so long essays remain clear and scannable for learners
   return normalizeFeedbackItems(rawFound, text, 'local', preset.id).slice(0, 18);
 }
+
+/**
+ * Reconciles existing feedback targets when the draft text is edited or replaced.
+ * - Clears all targets if the draft is emptied.
+ * - If existing targets no longer match a single snippet in the new text (e.g. a teacher
+ *   selected all and pasted a brand-new student's work), drops the stale targets and signals
+ *   that the new draft should be auto-marked.
+ */
+export function reconcileItemsForDraftChange(items, nextText) {
+  const safeItems = Array.isArray(items) ? items : [];
+  const text = typeof nextText === 'string' ? nextText : '';
+
+  if (!text.trim()) {
+    return {
+      items: [],
+      clearedStale: safeItems.length > 0,
+      shouldResetAutoMark: true,
+    };
+  }
+
+  if (safeItems.length === 0) {
+    return {
+      items: [],
+      clearedStale: false,
+      shouldResetAutoMark: false,
+    };
+  }
+
+  const matchedRanges = findSnippetRanges(text, safeItems);
+  if (matchedRanges.length === 0) {
+    return {
+      items: [],
+      clearedStale: true,
+      shouldResetAutoMark: true,
+    };
+  }
+
+  return {
+    items: safeItems,
+    clearedStale: false,
+    shouldResetAutoMark: false,
+  };
+}
+

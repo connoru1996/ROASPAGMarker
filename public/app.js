@@ -4,6 +4,7 @@ import {
   findSnippetRanges,
   getDefaultGuidanceForCode,
   getDraftStats,
+  reconcileItemsForDraftChange,
 } from '/shared/analyser.js';
 import {
   COLOR_THEMES,
@@ -607,7 +608,26 @@ function setAnalysisError(message) {
   } else {
     textEl.textContent = message;
     banner.classList.remove('hidden');
+    banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
+}
+
+async function parseApiJsonResponse(response, fallbackError) {
+  const contentType = (response.headers.get('content-type') || '').toLowerCase();
+  if (!contentType.includes('application/json')) {
+    if (!response.ok) {
+      throw new Error(`${fallbackError} (HTTP ${response.status}).`);
+    }
+    throw new Error(`${fallbackError} The live server did not return valid JSON — try refreshing the page.`);
+  }
+  const data = await response.json().catch(() => null);
+  if (!data || typeof data !== 'object') {
+    throw new Error(`${fallbackError} (invalid server response).`);
+  }
+  if (!response.ok) {
+    throw new Error(data.error || `${fallbackError} (HTTP ${response.status}).`);
+  }
+  return data;
 }
 
 function setImportedFileBanner(filename, wordCount) {
@@ -790,11 +810,24 @@ function hydrateTeacherInputs() {
 function syncState() {
   const prevSubject = appState.subject;
   const prevUnit = appState.unitCode;
+  const prevRawText = appState.rawText;
   appState.studentName = document.getElementById('input-student-name').value.trim();
   appState.studentEmail = document.getElementById('input-student-email').value.trim();
   appState.unitCode = document.getElementById('input-unit-code').value.trim();
   appState.subject = document.getElementById('input-subject').value;
   appState.rawText = document.getElementById('input-student-text').value;
+
+  if (appState.rawText !== prevRawText) {
+    const reconciled = reconcileItemsForDraftChange(appState.items, appState.rawText);
+    if (reconciled.clearedStale || reconciled.shouldResetAutoMark) {
+      appState.items = reconciled.items;
+      autoMarkedCurrentDraft = false;
+      if (!appState.rawText.trim()) {
+        setAnalysisError('');
+      }
+    }
+  }
+
   if (appState.subject !== prevSubject || appState.unitCode !== prevUnit) {
     persistTeacherPrefs({ subject: appState.subject, lastTaskTitle: appState.unitCode });
   }
@@ -826,6 +859,8 @@ function loadLearnerIntoStudio(studentId, notify = true) {
     analysisSource: record.analysisSource || 'rule',
     status: record.status || 'Marked',
   };
+  clearTimeout(autoMarkDraftTimer);
+  autoMarkedCurrentDraft = appState.items.length > 0;
   setAnalysisError('');
   setImportedFileBanner('');
   const savedPhoto = sessionPhotosByRosterId.get(record.id) || null;
@@ -1212,19 +1247,25 @@ function autoAnalyseText(notify = true) {
 
 function scheduleAutoMarkIfNeeded(immediate = false) {
   clearTimeout(autoMarkDraftTimer);
-  const text = document.getElementById('input-student-text')?.value || '';
-  const words = text.trim().split(/\s+/).filter(Boolean);
-
-  if (words.length === 0) {
-    autoMarkedCurrentDraft = false;
-    return;
-  }
-  if (appState.items.length > 0 || autoMarkedCurrentDraft) return;
-  if (words.length < 3) return;
 
   const runNow = () => {
     const latestText = document.getElementById('input-student-text')?.value || '';
-    if (!latestText.trim() || appState.items.length > 0 || autoMarkedCurrentDraft) return;
+    const words = latestText.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      autoMarkedCurrentDraft = false;
+      return;
+    }
+
+    const reconciled = reconcileItemsForDraftChange(appState.items, latestText);
+    if (reconciled.clearedStale || reconciled.shouldResetAutoMark) {
+      appState.items = reconciled.items;
+      autoMarkedCurrentDraft = false;
+    }
+
+    if (words.length < 3) return;
+    if (!immediate && (appState.items.length > 0 || autoMarkedCurrentDraft)) return;
+    if (immediate && appState.items.length > 0) return;
+
     appState.rawText = latestText;
     const found = analyseDraftLocally(latestText, appState.subject, appState.keyStage);
     autoMarkedCurrentDraft = true;
@@ -1238,8 +1279,17 @@ function scheduleAutoMarkIfNeeded(immediate = false) {
   };
 
   if (immediate) {
+    // Wait a tick for the pasted text to populate the textarea value
     setTimeout(runNow, 0);
   } else {
+    const text = document.getElementById('input-student-text')?.value || '';
+    const words = text.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      autoMarkedCurrentDraft = false;
+      return;
+    }
+    if (appState.items.length > 0 || autoMarkedCurrentDraft) return;
+    if (words.length < 3) return;
     autoMarkDraftTimer = setTimeout(runNow, 850);
   }
 }
@@ -1263,6 +1313,7 @@ async function runDeepAiScan() {
   try {
     const response = await fetch('/api/analyse', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         text,
@@ -1272,13 +1323,13 @@ async function runDeepAiScan() {
       }),
     });
 
-    const data = await response.json().catch(() => ({}));
+    const data = await parseApiJsonResponse(response, 'AI Scan failed.');
 
-    if (!response.ok) {
-      throw new Error(data.error || `AI Scan failed (HTTP ${response.status}).`);
+    if (!Array.isArray(data.items)) {
+      throw new Error('AI Scan returned an unexpected response. Click "Run Quick Scan Instead" below.');
     }
 
-    if (!Array.isArray(data.items) || data.items.length === 0) {
+    if (data.items.length === 0) {
       showToast('AI Scan completed — no SPaG or Tier 3 issues detected.');
       return;
     }
@@ -1286,11 +1337,12 @@ async function runDeepAiScan() {
     appState.rawText = text;
     appState.items = data.items;
     appState.analysisSource = 'ai';
+    autoMarkedCurrentDraft = true;
     invalidateCachedImage();
     renderAll();
     showToast(`AI Scan found ${data.items.length} tailored SPaG & Tier 3 targets!`);
   } catch (err) {
-    setAnalysisError(err.message || 'AI Scan failed. Try Quick Rule Scan instead.');
+    setAnalysisError(err.message || 'AI Scan failed. Try Quick Scan instead.');
   } finally {
     aiBtn.disabled = false;
     aiSpinner.classList.add('hidden');
@@ -1415,6 +1467,7 @@ async function extractSingleDraftFile(file) {
     const currentSubject = document.getElementById('input-subject')?.value || appState.subject || '';
     const response = await fetch('/api/extract-image', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: {
         'Content-Type': contentType,
         'X-File-Name': encodeURIComponent(file.name),
@@ -1424,9 +1477,12 @@ async function extractSingleDraftFile(file) {
       body: buffer,
     });
 
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(data.error || 'Could not read handwriting from this photo.');
+    const data = await parseApiJsonResponse(
+      response,
+      'Could not read handwriting from this photo.'
+    );
+    if (typeof data.text !== 'string' || !data.text.trim()) {
+      throw new Error('No readable student handwriting was found in this photo.');
     }
 
     const previewUrl = URL.createObjectURL(file);
@@ -1450,6 +1506,7 @@ async function extractSingleDraftFile(file) {
   const buffer = await file.arrayBuffer();
   const response = await fetch(endpoint, {
     method: 'POST',
+    credentials: 'same-origin',
     headers: {
       'Content-Type': contentType,
       'X-File-Name': encodeURIComponent(file.name),
@@ -1457,9 +1514,9 @@ async function extractSingleDraftFile(file) {
     body: buffer,
   });
 
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data.error || `Could not read ${ext} file.`);
+  const data = await parseApiJsonResponse(response, `Could not read ${ext} file.`);
+  if (typeof data.text !== 'string' || !data.text.trim()) {
+    throw new Error(`No readable text was found inside this ${ext} file.`);
   }
   return {
     text: data.text,

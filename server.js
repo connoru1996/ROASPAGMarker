@@ -34,8 +34,18 @@ export function createApp(options = {}) {
     res.json({ status: 'ok' });
   });
 
-  // Serve only browser-safe static assets from /public
-  app.use(express.static(PUBLIC_DIR, { dotfiles: 'ignore', index: false }));
+  // Serve only browser-safe static assets from /public with no-cache headers so live deployments never run stale ES modules
+  app.use(
+    express.static(PUBLIC_DIR, {
+      dotfiles: 'ignore',
+      index: false,
+      etag: false,
+      setHeaders: (res) => {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+      },
+    })
+  );
 
   // Read-only .docx extraction endpoint (processes strictly in memory)
   app.post(
@@ -142,6 +152,8 @@ export function createApp(options = {}) {
   });
 
   app.get(['/', '/index.html', '/Index.html'], (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
     res.sendFile(INDEX_HTML_PATH);
   });
 

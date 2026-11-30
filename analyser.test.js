@@ -128,3 +128,28 @@ test('findSnippetRanges matches standalone words and exact-case capitals without
   assert.equal(ranges[1].start, para.indexOf(' uk ') + 1);
 });
 
+test('reconcileItemsForDraftChange clears stale targets when text is replaced or emptied, and keeps matching targets during minor edits', async () => {
+  const { reconcileItemsForDraftChange } = await import('./public/shared/analyser.js');
+  const oldItems = [
+    { id: '1', code: 'SP', snippet: 'buisness', model: 'business', action: 'Rewrite 3x' },
+  ];
+
+  // Minor edit keeping the marked word preserves existing targets
+  const kept = reconcileItemsForDraftChange(oldItems, 'The buisness grew quickly in 2025.');
+  assert.equal(kept.items.length, 1);
+  assert.equal(kept.clearedStale, false);
+
+  // Replacing draft with totally different student text clears stale targets and resets auto-mark
+  const replaced = reconcileItemsForDraftChange(oldItems, 'yesterday i went to london and buyed apples');
+  assert.equal(replaced.items.length, 0);
+  assert.equal(replaced.clearedStale, true);
+  assert.equal(replaced.shouldResetAutoMark, true);
+
+  // Clearing text clears targets and resets auto-mark
+  const cleared = reconcileItemsForDraftChange(oldItems, '   ');
+  assert.equal(cleared.items.length, 0);
+  assert.equal(cleared.clearedStale, true);
+  assert.equal(cleared.shouldResetAutoMark, true);
+});
+
+

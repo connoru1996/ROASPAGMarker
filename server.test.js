@@ -124,10 +124,11 @@ async function withServer(run, options = {}) {
   }
 }
 
-test('GET / and /Index.html serve index.html with 200 status', async () => {
+test('GET / and /Index.html serve index.html with 200 status and no-cache headers', async () => {
   await withServer(async (baseUrl) => {
     const res = await fetch(`${baseUrl}/`);
     assert.equal(res.status, 200);
+    assert.match(res.headers.get('cache-control') || '', /no-store/i);
     const html = await res.text();
     assert.match(html, /SPaG &amp; Literacy Feedback Hub|SPaG & Literacy Feedback Hub/);
 
@@ -136,10 +137,11 @@ test('GET / and /Index.html serve index.html with 200 status', async () => {
   });
 });
 
-test('GET /shared/wordBanks.js is served while server files remain blocked (404)', async () => {
+test('GET /shared/wordBanks.js is served with no-cache headers while server files remain blocked (404)', async () => {
   await withServer(async (baseUrl) => {
     const pubRes = await fetch(`${baseUrl}/shared/wordBanks.js`);
     assert.equal(pubRes.status, 200);
+    assert.match(pubRes.headers.get('cache-control') || '', /no-store/i);
 
     for (const privatePath of ['/server.js', '/lib/gemini.js', '/.env.example', '/package.json']) {
       const res = await fetch(`${baseUrl}${privatePath}`);
